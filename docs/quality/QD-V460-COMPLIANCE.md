@@ -1,12 +1,16 @@
 # QD-V460-COMPLIANCE: kariricode/openapi
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-measured runs on 2026-12-16: every command below ran on the revision that adds
-this file, on PHP 8.4.28 with KaririCode Devkit 1.8.0 (`kcode.phar`, SHA-256
+measured runs on 2026-12-16 of `main` at `6473f604d66eeb1203924634e025a1ec22c5bc00`:
+every command below ran on PHP 8.4.28 with KaririCode Devkit 1.8.0
+(`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`), the tools
 locked in `devkit.lock` and the runtime locked in `composer.lock`
 (kariricode/exception 2.1.1, kariricode/router 4.2.0, kariricode/contract
-2.16.0). The component version is the first release from this revision (1.0.0).
+2.16.0), and the CI run of that revision,
+[run 49828898645](https://github.com/KaririCode-PHP/openapi/actions/runs/49828898645),
+passed the same gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
+dependencies. The component version is the first release (1.0.0).
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -52,7 +56,7 @@ them byte for byte.
 ## Reproduction
 
 CI repeats every row above on each push to `main`
-([workflow](https://github.com/KaririCode-PHP/openapi/actions/workflows/ci.yml)).
+([run 49828898645](https://github.com/KaririCode-PHP/openapi/actions/runs/49828898645)).
 
 ## Not automated
 
