@@ -1,0 +1,318 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Bookstore API",
+        "license": {
+            "name": "MIT",
+            "identifier": "MIT"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "https://api.example.com",
+            "description": "Production"
+        }
+    ],
+    "paths": {
+        "/v1/books": {
+            "get": {
+                "tags": [
+                    "Books",
+                    "Catalogue",
+                    "Public"
+                ],
+                "summary": "Books",
+                "description": "A page of the catalogue.",
+                "operationId": "books.index",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page, from 1",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/BookStatus"
+                        }
+                    },
+                    {
+                        "name": "X-Request-Id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of books",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Book"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "tags": [
+                    "Books",
+                    "Catalogue"
+                ],
+                "operationId": "addBook",
+                "requestBody": {
+                    "description": "The book to add",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Book"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Book"
+                                }
+                            }
+                        }
+                    }
+                },
+                "deprecated": true,
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "key": []
+                    }
+                ]
+            }
+        },
+        "/v1/books/{id}": {
+            "get": {
+                "tags": [
+                    "Books",
+                    "Catalogue"
+                ],
+                "summary": "One book",
+                "operationId": "books.show",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The book id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The book",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Book"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such book"
+                    },
+                    "default": {
+                        "description": "Unexpected error",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/books/import": {
+            "post": {
+                "tags": [
+                    "Books",
+                    "Catalogue"
+                ],
+                "operationId": "books.import",
+                "requestBody": {
+                    "content": {
+                        "text/csv": {
+                            "schema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/archive": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Books by year",
+                "operationId": "archive"
+            }
+        },
+        "/v1/archive/{year}": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Books by year",
+                "operationId": "archive.1",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ]
+            }
+        },
+        "/v1/reports/daily": {
+            "get": {
+                "summary": "The daily report",
+                "operationId": "reports.daily",
+                "responses": {
+                    "200": {
+                        "description": "The report",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Author": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "mentor": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Author"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "Book": {
+                "description": "A book of the catalogue",
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "description": "Title as printed",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/BookStatus"
+                    },
+                    "authors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Author"
+                        }
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "status",
+                    "authors"
+                ]
+            },
+            "BookStatus": {
+                "description": "Where a book is in its life",
+                "type": "string",
+                "enum": [
+                    "draft",
+                    "published"
+                ]
+            }
+        },
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            },
+            "key": {
+                "type": "apiKey",
+                "name": "X-API-Key",
+                "in": "header"
+            }
+        }
+    },
+    "security": [
+        {
+            "bearer": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "Books",
+            "description": "The catalogue"
+        }
+    ]
+}

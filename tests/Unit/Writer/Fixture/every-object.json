@@ -1,0 +1,190 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Bookstore",
+        "summary": "Books.",
+        "description": "All of them.",
+        "termsOfService": "https://example.com/terms",
+        "contact": {
+            "name": "Team",
+            "url": "https://example.com",
+            "email": "api@example.com"
+        },
+        "license": {
+            "name": "MIT",
+            "identifier": "MIT"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "https://api.example.com",
+            "description": "Production"
+        }
+    ],
+    "paths": {
+        "/books/{id}": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "One book",
+                "description": "By id.",
+                "operationId": "books.show",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-Trace",
+                        "in": "header",
+                        "required": true,
+                        "deprecated": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The book",
+                        "headers": {
+                            "ETag": {
+                                "description": "Version",
+                                "required": true,
+                                "deprecated": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Book"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "description": "Error",
+                        "content": {
+                            "application/problem+json": {}
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "key": []
+                    }
+                ]
+            },
+            "delete": {
+                "operationId": "books.remove",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed"
+                    }
+                },
+                "deprecated": true,
+                "security": []
+            }
+        },
+        "/books": {
+            "post": {
+                "requestBody": {
+                    "description": "The book",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Book"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Any": {},
+            "Book": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 5,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "id"
+                ],
+                "additionalProperties": false
+            }
+        },
+        "securitySchemes": {
+            "key": {
+                "type": "apiKey",
+                "name": "X-Key",
+                "in": "header"
+            },
+            "oauth": {
+                "type": "oauth2",
+                "description": "OAuth",
+                "flows": {
+                    "clientCredentials": {
+                        "tokenUrl": "https://a.example.com/token",
+                        "scopes": {}
+                    },
+                    "implicit": {
+                        "authorizationUrl": "https://a.example.com/authorize",
+                        "refreshUrl": "https://a.example.com/refresh",
+                        "scopes": {
+                            "read": "Read"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "security": [
+        {
+            "oauth": [
+                "read"
+            ]
+        },
+        {}
+    ],
+    "tags": [
+        {
+            "name": "Books",
+            "description": "The catalogue"
+        }
+    ]
+}

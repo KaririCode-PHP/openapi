@@ -1,0 +1,65 @@
+# Security Policy
+
+## Supported versions
+
+| Version | Supported |
+|---|---|
+| 1.x | yes |
+
+## Reporting a vulnerability
+
+Report it privately through GitHub's
+[security advisories](https://github.com/KaririCode-PHP/openapi/security/advisories/new),
+or by e-mail to walmir.silva@kariricode.org. Please do not open a public
+issue.
+
+## Threat model
+
+The package runs at build time, in code the application's developers
+write, and produces a document that others read. It defends four things:
+
+| Threat | Defence |
+|---|---|
+| The description reveals what should stay private: an internal route, an admin operation, a field such as a password hash (CWE-200) | only routes the router serves and public properties are read; `#[Undocumented]` leaves out a handler, every route of a controller, or a property |
+| A document that a tool misreads: a client generated against a reference that does not exist, a path parameter that is not required | each object checks the rules of OpenAPI 3.1.2 when it is built; references and security requirements resolve before the JSON is written (OA_3826, OA_3827) |
+| A class that refers to itself sends the generator into an endless descent | a component name is claimed before its schema is built, and a second visit yields a reference (ADR-002) |
+| Text that breaks the JSON or changes it: invalid UTF-8, a value with no JSON form | values are checked when they enter the model (OA_3808); invalid UTF-8 fails when written (OA_3828) instead of being replaced |
+
+Out of scope, by design:
+
+- Who may read the document. It is data the application serves, or does
+  not: an internal API's description stays behind the same access control
+  as the API, or out of production (ASVS 5.0 V13.4.5).
+- The content of descriptions. Documentation UIs render descriptions as
+  Markdown; they are written by the developers, and an application must not
+  put a request's input in them.
+- Validation of requests. The document describes the API; it does not
+  enforce it.
+
+## ASVS 5.0 requirement map
+
+The target is level 1; the row above it is listed because the package
+exists for it. ASVS verifies applications, so the row names what the
+package does and what stays with the application. The requirement text is
+summarized here; the authoritative wording is in
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0), chapter V13.
+
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V13.4.5 documentation and monitoring endpoints are not exposed unless intended | 2 | documents only the routes and the public properties it is given, and leaves out what `#[Undocumented]` marks | serve the document only where it is intended, behind the API's own access control or not in production | `RouteDescriberTest::undocumentedHandlersAreLeftOut`, `SchemaGeneratorTest::aClassBecomesAReferenceToTheComponentsItNeeds`, `SchemaGeneratorTest::aClassThatRefersToItselfGetsAReferenceAndOnlyPublicInstanceProperties` |
+
+## Supply chain
+
+- Runtime dependencies: `kariricode/exception`, the Configuration family
+  base and the code table, which builds on `kariricode/contract` alone; and
+  `kariricode/router`, whose routes the describer reads, which depends on
+  `kariricode/exception` alone.
+- `composer.lock` is committed. `composer security` validates the manifest,
+  audits the runtime lock and the toolchain lock (`.kcode/composer.lock`)
+  for advisories, and scans the tree for secrets.
+- `composer sbom` writes a CycloneDX document; CI keeps it as a build
+  artifact.
+- CI installs kcode with a verified checksum, pins every action by its full
+  commit SHA and runs the dependency review on pull requests.
+- Release tags are created and signed by the maintainer (Specification 4.6
+  §32.2).

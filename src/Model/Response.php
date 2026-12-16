@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\OpenApi\Model;
+
+use KaririCode\OpenApi\Exception\DocumentException;
+
+/**
+ * One answer an operation gives: a description, which OpenAPI requires,
+ * the body in each media type it may take, and the headers it carries.
+ * An operation maps status codes to responses.
+ *
+ * Preconditions: the description is not empty; each content key is a
+ * media type name (MediaType::check()); each header name is not empty.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     Response::json('The book', Schema::ref('Book'));
+ *     new Response('Deleted');   // 204, no body
+ *
+ * References: OpenAPI Specification 3.1.2, Response Object; ADR-001.
+ *
+ * @see https://spec.openapis.org/oas/v3.1.2.html#response-object
+ *
+ * @api
+ */
+final readonly class Response
+{
+    /**
+     * @param array<string, MediaType> $content media type => its schema
+     * @param array<string, Header> $headers header name => header
+     *
+     * @throws DocumentException when the description or a header name is empty, or a content key is not a media type
+     */
+    public function __construct(
+        public string $description,
+        public array $content = [],
+        public array $headers = [],
+    ) {
+        Text::required($description, 'Response', 'description');
+        MediaType::check($content);
+
+        foreach (array_keys($headers) as $name) {
+            Text::required($name, 'Response', 'header name');
+        }
+    }
+
+    /** A response whose body is application/json. */
+    public static function json(string $description, Schema $schema): self
+    {
+        return new self($description, ['application/json' => new MediaType($schema)]);
+    }
+}

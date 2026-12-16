@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\OpenApi;
+
+use KaririCode\OpenApi\Enum\OperationMethod;
+use KaririCode\OpenApi\Enum\ParameterLocation;
+use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Model\Components;
+use KaririCode\OpenApi\Model\Info;
+use KaririCode\OpenApi\Model\Operation;
+use KaririCode\OpenApi\Model\Parameter;
+use KaririCode\OpenApi\Model\PathItem;
+use KaririCode\OpenApi\Model\Schema;
+use KaririCode\OpenApi\Model\SecurityRequirement;
+use KaririCode\OpenApi\Model\SecurityScheme;
+use KaririCode\OpenApi\Model\Server;
+use KaririCode\OpenApi\Model\Tag;
+
+/**
+ * An OpenAPI 3.1 description of an API: what it is (Info), where it is
+ * served (servers), what it does (paths, by template and method), the
+ * definitions it shares (components), the security every operation asks
+ * for unless it says otherwise, and the tags that group its operations.
+ * JsonWriter writes it; RouteDescriber fills its paths from a router.
+ *
+ * Each with*() method returns a new document and checks what it adds, so a
+ * document that exists holds no rule OpenAPI 3.1 states for its paths.
+ *
+ * Preconditions: each path starts with "/" and writes each parameter as
+ * {name}, once (OA_3802); no two paths differ only in parameter names
+ * (OA_3822); every operation declares, as path parameters, exactly the
+ * names its path template holds (OA_3823); operationIds are unique
+ * (OA_3821); tag names are unique (OA_3825). References to components and
+ * names of security schemes resolve when the document is written, since
+ * either may be added after the other (JsonWriter).
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *         ->withServer(new Server('https://api.example.com'))
+ *         ->withSchema('Book', Schema::object(['id' => Schema::integer()], required: ['id']))
+ *         ->withOperation('/books/{id}', OperationMethod::Get, new Operation(
+ *             operationId: 'books.show',
+ *             parameters: [Parameter::path('id', Schema::integer())],
+ *             responses: [200 => Response::json('The book', Schema::ref('Book'))],
+ *         ));
+ *
+ * References: OpenAPI Specification 3.1.2, OpenAPI Object, Paths Object
+ * and Path Templating; ADR-001.
+ *
+ * @see https://spec.openapis.org/oas/v3.1.2.html#openapi-object
+ *
+ * @api
+ */
+final readonly class Document
+{
+    /** The version of the OpenAPI Specification the document follows. */
+    public const string OPENAPI = '3.1.2';
+
+    private const string PATH = '/\A\/(?:[^{}]|\{[^{}\/]+\})*\z/';
+
+    private const string TEMPLATE = '/\{([^{}\/]+)\}/';
+
+    /**
+     * @param list<Server> $servers
+     * @param array<string, PathItem> $paths path template => path item, in the order given
+     * @param list<SecurityRequirement> $security what every operation asks for unless it sets its own
+     * @param list<Tag> $tags
+     *
+     * @throws DocumentException when a path, its operations or the tags break a rule of OpenAPI 3.1
+     */
+    public function __construct(
+        public Info $info,
+        public array $servers = [],
+        public array $paths = [],
+        public Components $components = new Components(),
+        public array $security = [],
+        public array $tags = [],
+    ) {
+        self::checkPaths($paths);
+        self::checkTags($tags);
+    }
+
+    public function withServer(Server $server): self
+    {
+        return new self($this->info, [...$this->servers, $server], $this->paths, $this->components, $this->security, $this->tags);
+    }
+
+    /**
+     * The document with $tag listed, or unchanged when the same tag is.
+     *
+     * @throws DocumentException when another tag has the same name
+     */
+    public function withTag(Tag $tag): self
+    {
+        return in_array($tag, $this->tags)
+            ? $this
+            : new self($this->info, $this->servers, $this->paths, $this->components, $this->security, [...$this->tags, $tag]);
+    }
+
+    public function withSecurity(SecurityRequirement $requirement): self
+    {
+        return new self($this->info, $this->servers, $this->paths, $this->components, [...$this->security, $requirement], $this->tags);
+    }
+
+    /**
+     * The document with $operation under $method on $path; the path is
+     * added after the others the first time.
+     *
+     * @throws DocumentException when $path already has an operation for $method, or the operation breaks a rule of its path
+     */
+    public function withOperation(string $path, OperationMethod $method, Operation $operation): self
+    {
+        $item = $this->paths[$path] ?? new PathItem();
+
+        if (isset($item->operations[$method->value])) {
+            throw DocumentException::duplicateOperation($path, $method->value);
+        }
+
+        $paths = [...$this->paths, $path => $item->withOperation($method, $operation)];
+
+        return new self($this->info, $this->servers, $paths, $this->components, $this->security, $this->tags);
+    }
+
+    /**
+     * @throws DocumentException when $name is not a component name, or holds another schema
+     */
+    public function withSchema(string $name, Schema $schema): self
+    {
+        return new self($this->info, $this->servers, $this->paths, $this->components->withSchema($name, $schema), $this->security, $this->tags);
+    }
+
+    /**
+     * @throws DocumentException when $name is not a component name, or holds another scheme
+     */
+    public function withSecurityScheme(string $name, SecurityScheme $scheme): self
+    {
+        return new self($this->info, $this->servers, $this->paths, $this->components->withSecurityScheme($name, $scheme), $this->security, $this->tags);
+    }
+
+    /**
+     * @param array<string, PathItem> $paths
+     *
+     * @throws DocumentException when a path breaks a rule of OpenAPI 3.1
+     */
+    private static function checkPaths(array $paths): void
+    {
+        $shapes = [];
+        $operationIds = [];
+
+        foreach ($paths as $path => $item) {
+            $names = self::templateNames($path);
+            $shape = (string) preg_replace(self::TEMPLATE, '{}', $path);
+
+            if (isset($shapes[$shape])) {
+                throw DocumentException::ambiguousPath($shapes[$shape], $path);
+            }
+
+            $shapes[$shape] = $path;
+
+            foreach ($item->operations as $operation) {
+                self::checkPathParameters($path, $names, $operation);
+                $operationIds[] = $operation->operationId;
+            }
+        }
+
+        $duplicate = self::firstDuplicate(array_filter($operationIds, static fn(?string $id): bool => $id !== null));
+
+        if ($duplicate !== null) {
+            throw DocumentException::duplicateOperationId($duplicate);
+        }
+    }
+
+    /**
+     * @return list<string> the parameter names of the template, in order
+     *
+     * @throws DocumentException when $path is not a path template or names a parameter twice
+     */
+    private static function templateNames(string $path): array
+    {
+        preg_match_all(self::TEMPLATE, $path, $matches);
+        $names = $matches[1];
+
+        if (preg_match(self::PATH, $path) !== 1 || self::firstDuplicate($names) !== null) {
+            throw DocumentException::invalidPath($path);
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @throws DocumentException when the path parameters of $operation and the names of the template differ
+     */
+    private static function checkPathParameters(string $path, array $names, Operation $operation): void
+    {
+        $declared = array_map(
+            static fn(Parameter $parameter): string => $parameter->name,
+            array_filter($operation->parameters, static fn(Parameter $parameter): bool => $parameter->in === ParameterLocation::Path),
+        );
+        $mismatch = [...array_diff($names, $declared), ...array_diff($declared, $names)];
+
+        if ($mismatch !== []) {
+            throw DocumentException::pathParameterMismatch($path, $mismatch[0]);
+        }
+    }
+
+    /**
+     * The first value that appears more than once, or null.
+     *
+     * @param array<array-key, string> $values
+     */
+    private static function firstDuplicate(array $values): ?string
+    {
+        $counts = array_count_values($values);
+        $duplicate = array_find_key($counts, static fn(int $count): bool => $count > 1);
+
+        return $duplicate === null ? null : (string) $duplicate;
+    }
+
+    /**
+     * @param list<Tag> $tags
+     *
+     * @throws DocumentException when two tags share a name
+     */
+    private static function checkTags(array $tags): void
+    {
+        $duplicate = self::firstDuplicate(array_map(static fn(Tag $tag): string => $tag->name, $tags));
+
+        if ($duplicate !== null) {
+            throw DocumentException::componentConflict('tag', $duplicate);
+        }
+    }
+}

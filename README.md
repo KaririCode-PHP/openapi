@@ -1,0 +1,539 @@
+# KaririCode OpenAPI
+
+[![CI](https://github.com/KaririCode-PHP/openapi/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/openapi/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/openapi)](https://packagist.org/packages/kariricode/openapi)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+
+OpenAPI 3.1 documents from the routes and the classes an application already has.
+
+The paths, parameters and methods come from a kariricode/router registry,
+the schemas from PHP types, and the rest of each operation from attributes
+on its handler. Every rule of OpenAPI 3.1.2 is checked when the document is
+built, and the same document is always written as the same JSON.
+
+## Contents
+
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Documenting a route](#documenting-a-route)
+- [Schemas from PHP types](#schemas-from-php-types)
+- [A document by hand](#a-document-by-hand)
+- [Writing the document](#writing-the-document)
+- [Limits](#limits)
+- [Architecture](#architecture)
+- [Ecosystem](#ecosystem)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Compatibility](#compatibility)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
+
+A description written apart from the code drifts from it, and generators
+that build arrays find a broken document only when a tool reads it, far
+from the line that broke it. This package reads the description from what
+the application already declares, and refuses a broken one where it is
+built.
+
+- **Checked when built.** Each object of the model checks the rules
+  OpenAPI 3.1.2 states for it, and `Document` the rules that span the
+  document: unique operationIds, path parameters that match the template,
+  no two paths that differ only in parameter names
+  ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+- **Schemas from PHP types.** `SchemaGenerator` turns a class into an
+  object component, a backed enum into an enum, a nullable or union type
+  into its JSON Schema 2020-12 schema; a property without a default value
+  is required ([ADR-002](docs/adr/ADR-002-schemas-from-php-types.md)).
+- **Paths from the router.** `RouteDescriber` reads each route of a
+  kariricode/router registry: its template, its typed path parameters, its
+  methods and its name, and what the handler's attributes add
+  ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
+- **Deterministic JSON.** `JsonWriter` writes fields in the order the
+  specification lists them and components by name, so a committed
+  openapi.json changes only when the API does
+  ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
+- **One code per failure.** Every exception carries a code of the OA block,
+  3800–3899, on the Configuration family of kariricode/exception
+  ([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md)).
+
+## Requirements
+
+PHP ^8.4, `kariricode/exception` ^2.1.1 (the Configuration family base and
+the OA block of codes, which 2.1.1 registers) and `kariricode/router` ^4.2
+(the routes `RouteDescriber` reads).
+
+## Installation
+
+```bash
+composer require kariricode/openapi
+```
+
+## Usage
+
+Describe the routes of a router, with what their handlers declare, and
+write the document as JSON:
+
+```php
+use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Document;
+use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+use KaririCode\OpenApi\Model\Info;
+use KaririCode\OpenApi\Model\Server;
+use KaririCode\OpenApi\Writer\JsonWriter;
+use KaririCode\Router\Core\RouteRegistry;
+
+final readonly class Book
+{
+    public function __construct(
+        public int $id,
+        #[OA\Property(description: 'Title as printed', maxLength: 200)]
+        public string $title,
+        public ?DateTimeImmutable $publishedAt = null,
+    ) {}
+}
+
+#[OA\Tag('Books')]
+final class BookController
+{
+    #[OA\Operation(summary: 'One book')]
+    #[OA\Response(200, 'The book', Book::class)]
+    #[OA\Response(404, 'No such book')]
+    public function show(int $id): Book
+    {
+        return new Book($id, 'Structure and Interpretation of Computer Programs');
+    }
+}
+
+$router = new RouteRegistry();
+$router->get('/books/{id:int}', [BookController::class, 'show'], 'books.show');
+
+$document = new Document(new Info('Bookstore API', '1.0.0'))
+    ->withServer(new Server('https://api.example.com'));
+$document = new RouteDescriber()->describe($router, $document);
+
+$json = new JsonWriter()->write($document);
+echo $json;
+```
+
+The document holds the path `/books/{id}` with a `get` operation whose
+operationId is the route's name, `books.show`; a required path parameter
+`id`, an integer of at least 0, as `{id:int}` matches; the two responses;
+and the component `Book`, with `id` and `title` required, because the class
+cannot be built without them.
+
+Build the document once and serve the file, at deploy time or behind a
+cache:
+
+```php
+// illustrative — the document is built once, then read from disk
+file_put_contents(__DIR__ . '/public/openapi.json', $json);
+```
+
+## Documenting a route
+
+`RouteDescriber` takes from each route its path, its methods and its name,
+and from the handler, a controller method, an invokable class or a
+closure, what its attributes say. A route whose handler declares nothing
+still appears, with its path parameters.
+
+| Attribute | On | Gives the operation |
+|---|---|---|
+| `#[OA\Operation]` | method, closure | summary, description, operationId, tags, deprecation, security |
+| `#[OA\Parameter]` | method, closure; repeatable | a query, header or cookie parameter; on a path parameter, its description and type |
+| `#[OA\RequestBody]` | method, closure | the body: a class, an enum or a scalar type, as a list or not |
+| `#[OA\Response]` | method, closure; repeatable | a response by status: its description and its body |
+| `#[OA\Tag]` | class; repeatable | tags for every route of a controller |
+| `#[OA\Undocumented]` | class, method, closure | leaves the route out |
+
+The router's parameter types become schemas:
+
+| Placeholder | Schema |
+|---|---|
+| `{id:int}` | `integer`, minimum 0 |
+| `{s:slug}` | `string`, pattern `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `{u:uuid}` | `string`, format `uuid` |
+| `{name}`, `{x:string}`, `{p:any}` | `string` |
+| `{d:regex(\d{4})}` | `string`, pattern `^(?:\d{4})$` |
+
+A pattern with optional parts becomes one path per variant, shortest
+first: `/archive[/{year:int}]` gives `/archive` and `/archive/{year}`. The
+operationId is the route's name, or the one `#[OA\Operation]` gives; the
+method joins it when the route answers several, and the variant when it is
+not the shortest: `books.update.put`, `archive.1`. The HEAD that the router
+adds to a GET route is left out, and so is a method OpenAPI 3.1 cannot
+describe, such as a gRPC call.
+
+```php
+use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Document;
+use KaririCode\OpenApi\Enum\ParameterLocation;
+use KaririCode\OpenApi\Enum\ScalarType;
+use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+use KaririCode\OpenApi\Model\Info;
+use KaririCode\OpenApi\Model\SecurityScheme;
+use KaririCode\OpenApi\Writer\JsonWriter;
+use KaririCode\Router\Core\RouteRegistry;
+
+enum Status: string
+{
+    case Draft = 'draft';
+    case Published = 'published';
+}
+
+final readonly class NewBook
+{
+    public function __construct(public string $title, public Status $status = Status::Draft) {}
+}
+
+final class Catalogue
+{
+    #[OA\Operation(summary: 'Search', security: [])]
+    #[OA\Parameter('q', description: 'Words of the title')]
+    #[OA\Parameter('page', type: ScalarType::Integer)]
+    #[OA\Parameter('status', type: Status::class)]
+    #[OA\Parameter('X-Request-Id', ParameterLocation::Header)]
+    #[OA\Response(200, 'The books found', NewBook::class, list: true)]
+    public function search(): void {}
+
+    #[OA\Operation(summary: 'Add a book', security: ['bearer'])]
+    #[OA\RequestBody(NewBook::class)]
+    #[OA\Response(201, 'Added', NewBook::class)]
+    #[OA\Response(422, 'Not a book', ScalarType::String, contentType: 'text/plain')]
+    public function add(): void {}
+
+    #[OA\Undocumented]
+    public function health(): void {}
+}
+
+$router = new RouteRegistry();
+$router->get('/books', [Catalogue::class, 'search'], 'books.search');
+$router->post('/books', [Catalogue::class, 'add'], 'books.add');
+$router->get('/health', [Catalogue::class, 'health']);
+
+$document = new Document(new Info('Catalogue', '1.0.0'))
+    ->withSecurityScheme('bearer', SecurityScheme::bearer('JWT'));
+
+echo new JsonWriter()->write(new RouteDescriber()->describe($router, $document));
+```
+
+## Schemas from PHP types
+
+`SchemaGenerator` reads the public properties of a class, in declaration
+order, promoted properties included:
+
+| PHP type | JSON Schema |
+|---|---|
+| `int`, `float`, `string`, `bool` | `integer`, `number`, `string`, `boolean` |
+| `true`, `false` | `enum: [true]`, `enum: [false]` |
+| `?T` | `T` with `"null"` among its types, or `anyOf [T, null]` for a reference |
+| `A\|B` | `anyOf [A, B]` |
+| `array` | `array`; `#[OA\Property(items: ...)]` gives its items |
+| `mixed`, no type | `{}` |
+| `DateTimeInterface` and its classes | `string`, format `date-time` |
+| a backed enum | an enum component of its values |
+| a class | an object component, by reference |
+
+A property is required when it has no default value, its own or its
+constructor parameter's. `#[OA\Property]` adds a JSON name, a description,
+a format, examples, bounds and a pattern; `#[OA\Component]` names and
+describes a component; `#[OA\Undocumented]` leaves a property out. A class
+that refers to itself gets a reference, not an endless descent.
+
+```php
+use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Document;
+use KaririCode\OpenApi\Generator\SchemaGenerator;
+use KaririCode\OpenApi\Model\Info;
+
+#[OA\Component(name: 'Category', description: 'A node of the catalogue tree')]
+final class CategoryNode
+{
+    public ?CategoryNode $parent = null;
+
+    /** @var list<CategoryNode> */
+    #[OA\Property(items: CategoryNode::class)]
+    public array $children = [];
+
+    #[OA\Property(examples: ['Fiction'])]
+    public string $name = '';
+
+    #[OA\Undocumented]
+    public string $cacheKey = '';
+}
+
+$category = new SchemaGenerator()->generate(CategoryNode::class);
+$document = $category->into(new Document(new Info('Catalogue', '1.0.0')));
+
+var_dump(array_keys($document->components->schemas));   // ['Category']
+var_dump($category->schema->keywords);                   // ['$ref' => '#/components/schemas/Category']
+```
+
+## A document by hand
+
+The model is the whole of what the writer writes, so a document can be
+built, or completed, without a router:
+
+```php
+use KaririCode\OpenApi\Document;
+use KaririCode\OpenApi\Enum\OperationMethod;
+use KaririCode\OpenApi\Model\Info;
+use KaririCode\OpenApi\Model\License;
+use KaririCode\OpenApi\Model\Operation;
+use KaririCode\OpenApi\Model\Parameter;
+use KaririCode\OpenApi\Model\Response;
+use KaririCode\OpenApi\Model\Schema;
+use KaririCode\OpenApi\Model\SecurityRequirement;
+use KaririCode\OpenApi\Model\SecurityScheme;
+use KaririCode\OpenApi\Model\Tag;
+use KaririCode\OpenApi\Writer\JsonWriter;
+
+$author = Schema::object(
+    ['id' => Schema::integer('int64'), 'name' => Schema::string()->withLength(1, 120)],
+    required: ['id', 'name'],
+);
+
+$document = new Document(new Info('Authors', '2.0.0', license: new License('MIT', identifier: 'MIT')))
+    ->withTag(new Tag('Authors', 'The people behind the books'))
+    ->withSchema('Author', $author)
+    ->withSecurityScheme('bearer', SecurityScheme::bearer('JWT'))
+    ->withSecurity(new SecurityRequirement(['bearer' => []]))
+    ->withOperation('/authors/{id}', OperationMethod::Get, new Operation(
+        operationId: 'authors.show',
+        tags: ['Authors'],
+        parameters: [Parameter::path('id', Schema::integer()->withMinimum(1))],
+        responses: [
+            200 => Response::json('The author', Schema::ref('Author')),
+            404 => new Response('No such author'),
+        ],
+    ));
+
+echo new JsonWriter(pretty: false)->write($document);
+```
+
+## Writing the document
+
+`JsonWriter` writes the fields of each object in the order the
+specification lists them, the keywords of a schema in one fixed order,
+paths and responses in the order they were added and components sorted by
+name; a field that holds nothing is left out, and a map that must be an
+object is written `{}` when it is empty. Before it writes, it checks what
+the document cannot check while it grows, since a part may be added before
+what it refers to: every `$ref` names a schema of the components (OA_3826)
+and every security requirement a security scheme (OA_3827).
+
+## Limits
+
+- It writes OpenAPI 3.1.2 as JSON. YAML, the fields of OpenAPI 3.2 and a
+  documentation UI are not part of it: any YAML tool converts the JSON, and
+  any OpenAPI UI reads it ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+- Not modelled: webhooks, callbacks, links, Example Objects, encodings,
+  external documentation, server variables, parameters shared at the path
+  level, specification extensions (`x-`), and components other than schemas
+  and security schemes ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+- Every `with*()` of `Document` checks the whole document again, so the cost
+  of building grows with the square of the number of operations: build the
+  document once, not on every request ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+- A route bound to a host or a scheme is documented under the document's
+  servers, without the binding; the fallback route is not documented
+  ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
+- `{p:any}` is documented as a string, although its values may hold "/",
+  which OpenAPI does not allow unescaped in a path parameter; a
+  `regex(...)` constraint is copied as written, and PCRE and the ECMA-262
+  dialect of JSON Schema agree on common patterns, not on every one
+  ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
+- A PHP `array` is a JSON array; an associative array, a JSON object, needs
+  a schema written by hand. Docblock types such as `@var list<Book>` are
+  not read, and property names are written as declared or as
+  `#[OA\Property(name:)]` says ([ADR-002](docs/adr/ADR-002-schemas-from-php-types.md)).
+
+## Architecture
+
+| Path | Files | Role |
+|---|---|---|
+| `src` | 1 | `Document`, the description and the rules that span it |
+| `src/Model` | 19 | the OpenAPI objects, `Schema`, and the internal rules `Text` and `JsonValue` |
+| `src/Enum` | 3 | `OperationMethod`, `ParameterLocation`, `ScalarType` |
+| `src/Attribute` | 8 | `Operation`, `Parameter`, `RequestBody`, `Response`, `Tag`, `Undocumented`, `Property`, `Component` |
+| `src/Generator` | 3 | `SchemaGenerator`, `GeneratedSchema`, `Registrations` |
+| `src/Integration/Router` | 2 | `RouteDescriber`, `HandlerAttributes`: the only code that imports kariricode/router |
+| `src/Writer` | 1 | `JsonWriter` |
+| `src/Exception` | 4 | `OaCode`, `OpenApiException`, `DocumentException`, `SchemaException` |
+| `tests` | 42 | Unit, Integration (a real router, a validated document), Conformance |
+
+Details: [docs/README.md](docs/README.md). Quality gates and measured
+results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the
+package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
+[SECURITY.md](SECURITY.md).
+
+## Ecosystem
+
+```
+kariricode/router ^4.2       RouteRegistry · RouteEntry · RoutePattern
+    │ routes() read by
+kariricode/openapi           RouteDescriber ─▶ Document ─▶ JsonWriter ─▶ openapi.json
+    │ exceptions on                                               │ read by
+kariricode/exception ^2.1.1  Configuration family · OA 3800–3899   Swagger UI · Redoc · client generators
+```
+
+The router depends on nothing here: only `Integration\Router` reads it, and
+the model, the generator and the writer work without it. The document is
+data, so serving it is the application's: a route that returns the file, a
+static file on the web server, or a build artifact.
+
+## Errors
+
+Codes come from block 3800–3899, which CODE-BLOCKS.md of
+`kariricode/exception` registers for kariricode/openapi under the prefix
+OA. `$e->errorCode` is the `OaCode` case and `getCode()` its integer;
+messages start with `[OA_38xx]` and name the field, the path, the component
+or the PHP type at fault, never a value a request carried (Specification
+E-047). Both exceptions extend the `kariricode/exception` base of the
+Configuration family and implement `OpenApiException`
+([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md)).
+
+| Code | `OaCode` case | Exception (family) | Factory | Meaning |
+|---|---|---|---|---|
+| OA-3800 | `EmptyText` | `DocumentException` (Configuration) | `emptyText` | a required text, or an optional one that is given, is empty |
+| OA-3801 | `InvalidComponentName` | `DocumentException` (Configuration) | `invalidComponentName` | a component name outside `^[a-zA-Z0-9.\-_]+$` |
+| OA-3802 | `InvalidPath` | `DocumentException` (Configuration) | `invalidPath` | a path without a leading "/", a stray brace, or a parameter named twice |
+| OA-3803 | `InvalidStatusCode` | `DocumentException` (Configuration) | `invalidStatusCode` | a response key that is not 100–599, 1XX–5XX or `default` |
+| OA-3804 | `InvalidMediaType` | `DocumentException` (Configuration) | `invalidMediaType` | a content key that is not type/subtype |
+| OA-3805 | `InvalidParameter` | `DocumentException` (Configuration) | `pathParameterNotRequired` | a path parameter that is not required |
+| OA-3806 | `InvalidSecurityScheme` | `DocumentException` (Configuration) | `invalidSecurityScheme` | an API key in the path, an OAuth 2.0 scheme without a flow, a flow without the URLs it needs |
+| OA-3807 | `InvalidSchema` | `DocumentException` (Configuration) | `invalidSchema` | a schema keyword outside its rule: a negative length, a lower bound past the upper one, an empty enum or composition |
+| OA-3808 | `InvalidJsonValue` | `DocumentException` (Configuration) | `invalidJsonValue` | a default, an example or an enum value that JSON cannot carry |
+| OA-3809 | `InvalidLicense` | `DocumentException` (Configuration) | `invalidLicense` | a license with both an identifier and a URL |
+| OA-3810 | `InvalidMethod` | `DocumentException` (Configuration) | `invalidMethod` | a path item key that is not an OpenAPI method |
+| OA-3820 | `DuplicateOperation` | `DocumentException` (Configuration) | `duplicateOperation` | a second operation for one path and method |
+| OA-3821 | `DuplicateOperationId` | `DocumentException` (Configuration) | `duplicateOperationId` | an operationId used twice |
+| OA-3822 | `AmbiguousPath` | `DocumentException` (Configuration) | `ambiguousPath` | two paths that differ only in parameter names |
+| OA-3823 | `PathParameterMismatch` | `DocumentException` (Configuration) | `pathParameterMismatch` | a template name without a path parameter, or the reverse |
+| OA-3824 | `DuplicateParameter` | `DocumentException` (Configuration) | `duplicateParameter` | two parameters with one location and name |
+| OA-3825 | `ComponentConflict` | `DocumentException` (Configuration) | `componentConflict` | a component or tag name with two definitions |
+| OA-3826 | `UnresolvedReference` | `DocumentException` (Configuration) | `unresolvedReference` | a `$ref` to a schema the components lack, found when written |
+| OA-3827 | `UnknownSecurityScheme` | `DocumentException` (Configuration) | `unknownSecurityScheme` | a security requirement that names no scheme, found when written |
+| OA-3828 | `Unencodable` | `DocumentException` (Configuration) | `unencodable` | text that is not UTF-8, found when written |
+| OA-3840 | `UnknownType` | `SchemaException` (Configuration) | `unknownType` | a type that is neither built in nor a loaded class or enum |
+| OA-3841 | `UnsupportedType` | `SchemaException` (Configuration) | `unsupportedType` | a type JSON cannot carry: a closure, a generator, callable, iterable, object, a pure enum, an intersection, an interface |
+| OA-3842 | `ComponentNameTaken` | `SchemaException` (Configuration) | `componentNameTaken` | two PHP types for one component name |
+| OA-3843 | `ItemsOnNonArray` | `SchemaException` (Configuration) | `itemsOnNonArray` | `#[OA\Property(items:)]` on a property that is not an array |
+
+```php
+use KaririCode\OpenApi\Exception\OaCode;
+use KaririCode\OpenApi\Exception\OpenApiException;
+use KaririCode\OpenApi\Model\Info;
+
+try {
+    new Info('', '1.0.0');
+} catch (OpenApiException $e) {
+    var_dump($e->errorCode === OaCode::EmptyText);   // true
+    echo $e->getMessage(), "\n";                     // [OA_3800] Info needs a non-empty title.
+}
+```
+
+## Conformance
+
+This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and
+ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record,
+measured on the CI run of the revision, is
+[QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md).
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | 4.6.0 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
+| Error codes | OA 3800–3899 |
+
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map).
+
+## Compatibility
+
+The 37 public types tagged `@api` are covered: within 1.x, a release does
+not remove or rename a type, a public method, a public property, a
+constant, an enum case or an attribute argument, and does not change a
+signature in a way that breaks a caller (KaririCode Specification 4.6
+§32.3). The 4 types tagged `@internal` are implementation: other packages
+do not use them, and they may change in any release. The promise also
+covers the codes of `OaCode` and the JSON a given input produces, so a
+committed openapi.json changes within 1.x only when the routes or the
+types do. Message texts and performance are not part of the promise
+([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
+
+## Development
+
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+(`kcode`, [ADR-004](docs/adr/ADR-004-toolchain-through-kcode.md)):
+`devkit.php` pins them, `devkit.lock` locks what they install, and they run
+the configs committed at the root; nothing is in `require-dev`. Install
+kcode 1.8.0 once, on PHP 8.4, then:
+
+```bash
+composer install    # the runtime dependencies, from composer.lock
+kcode init          # the toolchain pinned in devkit.php, into .kcode/
+composer check      # every gate CI runs, in order
+composer security   # validate, audit of both locks, secret scan
+composer sbom       # CycloneDX 1.5 to sbom.cdx.json
+```
+
+| Composer script | Runs | Checks |
+|---|---|---|
+| `cs-check`, `cs-fix` | `kcode cs:fix --check`, `kcode cs:fix` | PER Coding Style 3.0 |
+| `phpstan` | `kcode run phpstan analyse` | PHPStan at level max, no baseline |
+| `psalm` | `kcode run psalm` | Psalm at error level 1, no baseline |
+| `complexity` | `kcode complexity` | the budgets of Spec §13 |
+| `perf-audit` | `kcode perf:audit` | the loops of Spec §13.3 |
+| `test`, `test-unit`, `test-integration`, `test-conformance` | `kcode test` | every suite, or one |
+| `mutation` | `kcode run infection` | MSI and covered MSI of at least 80% |
+| `check` | the scripts above, in CI order | every gate |
+| `security` | `composer audit` of both locks, `kcode secret:scan` | advisories and secrets |
+| `sbom` | `kcode sbom` | a CycloneDX 1.5 SBOM |
+| `assure` | `kcode assure` | the gates of `check` and the dependency audit, as one decision |
+
+`kcode spec:check` checks `composer.json` and the root configs against the
+Specification, `kcode docs:examples:run` runs the PHP examples of this
+README, and `kcode docs:verify`, `docs:lint` and `docs:references` check the
+documentation, its links and their anchors.
+
+## Documentation
+
+- [SPEC-001: kariricode/openapi 1.0.0](docs/spec/SPEC-001-openapi.md)
+- [Architecture decision records](docs/adr) (6)
+- [QD-V460-COMPLIANCE: kariricode/openapi](docs/quality/QD-V460-COMPLIANCE.md)
+- [KaririCode\OpenApi — Documentation](docs/README.md)
+
+## Security
+
+A description is a map of the API: `#[OA\Undocumented]` keeps internal
+routes and fields out of it, only public properties are read, and where the
+document is served, and to whom, stays the application's decision (ASVS 5.0
+V13.4.5). See [SECURITY.md](SECURITY.md) for the threat model.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/openapi/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](https://github.com/KaririCode-PHP/devkit/blob/main/LICENSE) © Walmir Silva / KaririCode Framework
