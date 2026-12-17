@@ -18,10 +18,10 @@ kcode assure --profile=fast   # while working: style, analysis, complexity, loop
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding Style.
 - **Type docblocks.** Each states the domain role, its preconditions, thread-safety and side effects, a usage example, references and an `@see` link (§17), and one tier of §32.3; an `@api` signature exposes no `@internal` type. The conformance suite checks the markers.
 - **Prohibited.** Zero-argument getters, setters, `toArray()`/`fromArray()`, magic methods, static state, inheritance other than an exception's family base, error suppression with `@`.
-- **Immutability.** Every class is final and readonly, but `Generator\Registrations`, the state of one `generate()` call (ADR-002), and the exceptions.
+- **Immutability.** Every class is final and readonly, but `Core\Generator\Registrations`, the state of one `generate()` call (ADR-002), and the exceptions.
 - **The router.** Only `Integration\Router` imports kariricode/router; the model, the generator and the writer know no router (ADR-003). The conformance suite checks it.
 - **Exceptions.** Thrown only through the named constructors of `DocumentException` and `SchemaException`, with a code of `OaCode`; a new code takes the next free number of its range in CODE-BLOCKS.md (ADR-006).
-- **Output.** The JSON a given input produces is part of the compatibility promise: a change to it ships in a minor release and is listed in the changelog (ADR-005). `tests/Integration/Fixture/bookstore.json` and `tests/Unit/Writer/Fixture/every-object.json` hold the expected documents; both validate against the OpenAPI 3.1 schema.
+- **Output.** The JSON a given input produces is part of the compatibility promise: a change to it ships in a minor release and is listed in the changelog (ADR-005). `tests/Integration/Fixture/bookstore.json` and `tests/Unit/Core/Writer/Fixture/every-object.json` hold the expected documents; both validate against the OpenAPI 3.1 schema.
 - **Complexity.** Cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 (§13). `tools/complexity-baseline.json` lists accepted breaches with their reasons; it may only shrink.
 - **Tests.** Every bug fix ships with a test that fails without it.
 

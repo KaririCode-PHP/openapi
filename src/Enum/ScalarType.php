@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\OpenApi\Enum;
 
-use KaririCode\OpenApi\Model\Schema;
+use KaririCode\OpenApi\Core\Model\Schema;
 
 /**
  * The JSON scalar types an attribute can name where it would otherwise

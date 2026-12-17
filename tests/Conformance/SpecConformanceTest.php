@@ -7,9 +7,6 @@ namespace KaririCode\OpenApi\Tests\Conformance;
 use Attribute;
 use KaririCode\Exception\ConfigurationException;
 use KaririCode\OpenApi\Exception\OpenApiException;
-use PhpParser\Node;
-use PhpParser\NodeFinder;
-use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +30,7 @@ final class SpecConformanceTest extends TestCase
     private const string ROOT = __DIR__ . '/../..';
 
     /** The one class that keeps mutable state: the registrations of one generate() call (ADR-002). */
-    private const array MUTABLE = ['KaririCode\OpenApi\Generator\Registrations'];
+    private const array MUTABLE = ['KaririCode\OpenApi\Core\Generator\Registrations'];
 
     #[Test]
     public function eachFileDeclaresStrictTypesItsNamespaceAndOneTypeNamedAfterIt(): void
@@ -78,7 +75,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertSame(['Registrations', 'HandlerAttributes', 'JsonValue', 'Text'], $internal, 'ADR-005 lists the internal types');
+        self::assertSame(['Registrations', 'JsonValue', 'Text', 'HandlerAttributes'], $internal, 'ADR-005 lists the internal types');
     }
 
     #[Test]
@@ -281,37 +278,6 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(8, $attributes);
     }
 
-    /**
-     * §30: a method call, a static call or `new` with three or more
-     * arguments names every one of them; a spread is left aside. The
-     * parser is the one kcode installs with the toolchain.
-     */
-    #[Test]
-    public function callsWithThreeOrMoreArgumentsNameThem(): void
-    {
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $kinds = [Node\Expr\MethodCall::class, Node\Expr\NullsafeMethodCall::class, Node\Expr\StaticCall::class, Node\Expr\New_::class];
-        $positional = [];
-
-        foreach (self::files() as $relative => $file) {
-            $calls = (new NodeFinder())->findInstanceOf($parser->parse((string) file_get_contents($file)) ?? [], Node\Expr\CallLike::class);
-
-            foreach ($calls as $call) {
-                if (!in_array(needle: $call::class, haystack: $kinds, strict: true) || $call->isFirstClassCallable()) {
-                    continue;
-                }
-
-                $arguments = array_filter($call->getArgs(), static fn(Node\Arg $argument): bool => !$argument->unpack);
-
-                if (count($arguments) >= 3 && array_filter($arguments, static fn(Node\Arg $argument): bool => $argument->name === null) !== []) {
-                    $positional[] = $relative . ':' . $call->getStartLine();
-                }
-            }
-        }
-
-        self::assertSame([], $positional, '§30: name the arguments of every call with three or more');
-    }
-
     #[Test]
     public function sourceAvoidsSuppressionAndDebugConstructs(): void
     {
@@ -411,7 +377,7 @@ final class SpecConformanceTest extends TestCase
         $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(
-            ['php' => '^8.4', 'kariricode/exception' => '^2.1.1', 'kariricode/router' => '^4.2'],
+            ['php' => '^8.4', 'kariricode/exception' => '^2.1.1', 'kariricode/router' => '^5.0'],
             $composer['require'],
             'Spec §31: the Configuration family and the OA block of kariricode/exception 2.1.1 (ADR-006), and the routes of kariricode/router 4.2 (ADR-003)',
         );

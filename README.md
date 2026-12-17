@@ -69,7 +69,7 @@ built.
 ## Requirements
 
 PHP ^8.4, `kariricode/exception` ^2.1.1 (the Configuration family base and
-the OA block of codes, which 2.1.1 registers) and `kariricode/router` ^4.2
+the OA block of codes, which 2.1.1 registers) and `kariricode/router` ^5.0
 (the routes `RouteDescriber` reads).
 
 ## Installation
@@ -85,11 +85,11 @@ write the document as JSON:
 
 ```php
 use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Core\Model\Info;
+use KaririCode\OpenApi\Core\Model\Server;
+use KaririCode\OpenApi\Core\Writer\JsonWriter;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Integration\Router\RouteDescriber;
-use KaririCode\OpenApi\Model\Info;
-use KaririCode\OpenApi\Model\Server;
-use KaririCode\OpenApi\Writer\JsonWriter;
 use KaririCode\Router\Core\RouteRegistry;
 
 final readonly class Book
@@ -175,13 +175,13 @@ describe, such as a gRPC call.
 
 ```php
 use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Core\Model\Info;
+use KaririCode\OpenApi\Core\Model\SecurityScheme;
+use KaririCode\OpenApi\Core\Writer\JsonWriter;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Enum\ScalarType;
 use KaririCode\OpenApi\Integration\Router\RouteDescriber;
-use KaririCode\OpenApi\Model\Info;
-use KaririCode\OpenApi\Model\SecurityScheme;
-use KaririCode\OpenApi\Writer\JsonWriter;
 use KaririCode\Router\Core\RouteRegistry;
 
 enum Status: string
@@ -251,9 +251,9 @@ that refers to itself gets a reference, not an endless descent.
 
 ```php
 use KaririCode\OpenApi\Attribute as OA;
+use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+use KaririCode\OpenApi\Core\Model\Info;
 use KaririCode\OpenApi\Document;
-use KaririCode\OpenApi\Generator\SchemaGenerator;
-use KaririCode\OpenApi\Model\Info;
 
 #[OA\Component(name: 'Category', description: 'A node of the catalogue tree')]
 final class CategoryNode
@@ -284,18 +284,18 @@ The model is the whole of what the writer writes, so a document can be
 built, or completed, without a router:
 
 ```php
+use KaririCode\OpenApi\Core\Model\Info;
+use KaririCode\OpenApi\Core\Model\License;
+use KaririCode\OpenApi\Core\Model\Operation;
+use KaririCode\OpenApi\Core\Model\Parameter;
+use KaririCode\OpenApi\Core\Model\Response;
+use KaririCode\OpenApi\Core\Model\Schema;
+use KaririCode\OpenApi\Core\Model\SecurityRequirement;
+use KaririCode\OpenApi\Core\Model\SecurityScheme;
+use KaririCode\OpenApi\Core\Model\Tag;
+use KaririCode\OpenApi\Core\Writer\JsonWriter;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\OperationMethod;
-use KaririCode\OpenApi\Model\Info;
-use KaririCode\OpenApi\Model\License;
-use KaririCode\OpenApi\Model\Operation;
-use KaririCode\OpenApi\Model\Parameter;
-use KaririCode\OpenApi\Model\Response;
-use KaririCode\OpenApi\Model\Schema;
-use KaririCode\OpenApi\Model\SecurityRequirement;
-use KaririCode\OpenApi\Model\SecurityScheme;
-use KaririCode\OpenApi\Model\Tag;
-use KaririCode\OpenApi\Writer\JsonWriter;
 
 $author = Schema::object(
     ['id' => Schema::integer('int64'), 'name' => Schema::string()->withLength(1, 120)],
@@ -361,12 +361,12 @@ and every security requirement a security scheme (OA_3827).
 | Path | Files | Role |
 |---|---|---|
 | `src` | 1 | `Document`, the description and the rules that span it |
-| `src/Model` | 19 | the OpenAPI objects, `Schema`, and the internal rules `Text` and `JsonValue` |
+| `src/Core/Model` | 19 | the OpenAPI objects, `Schema`, and the internal rules `Text` and `JsonValue` |
 | `src/Enum` | 3 | `OperationMethod`, `ParameterLocation`, `ScalarType` |
 | `src/Attribute` | 8 | `Operation`, `Parameter`, `RequestBody`, `Response`, `Tag`, `Undocumented`, `Property`, `Component` |
-| `src/Generator` | 3 | `SchemaGenerator`, `GeneratedSchema`, `Registrations` |
+| `src/Core/Generator` | 3 | `SchemaGenerator`, `GeneratedSchema`, `Registrations` |
 | `src/Integration/Router` | 2 | `RouteDescriber`, `HandlerAttributes`: the only code that imports kariricode/router |
-| `src/Writer` | 1 | `JsonWriter` |
+| `src/Core/Writer` | 1 | `JsonWriter` |
 | `src/Exception` | 4 | `OaCode`, `OpenApiException`, `DocumentException`, `SchemaException` |
 | `tests` | 42 | Unit, Integration (a real router, a validated document), Conformance |
 
@@ -378,7 +378,7 @@ package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 ## Ecosystem
 
 ```
-kariricode/router ^4.2       RouteRegistry · RouteEntry · RoutePattern
+kariricode/router ^5.0       RouteRegistry · RouteEntry · RoutePattern
     │ routes() read by
 kariricode/openapi           RouteDescriber ─▶ Document ─▶ JsonWriter ─▶ openapi.json
     │ exceptions on                                               │ read by
@@ -429,9 +429,9 @@ Configuration family and implement `OpenApiException`
 | OA-3843 | `ItemsOnNonArray` | `SchemaException` (Configuration) | `itemsOnNonArray` | `#[OA\Property(items:)]` on a property that is not an array |
 
 ```php
+use KaririCode\OpenApi\Core\Model\Info;
 use KaririCode\OpenApi\Exception\OaCode;
 use KaririCode\OpenApi\Exception\OpenApiException;
-use KaririCode\OpenApi\Model\Info;
 
 try {
     new Info('', '1.0.0');
@@ -460,14 +460,14 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 37 public types tagged `@api` are covered: within 1.x, a release does
+The 37 public types tagged `@api` are covered: within 2.x, a release does
 not remove or rename a type, a public method, a public property, a
 constant, an enum case or an attribute argument, and does not change a
 signature in a way that breaks a caller (KaririCode Specification 4.6
 §32.3). The 4 types tagged `@internal` are implementation: other packages
 do not use them, and they may change in any release. The promise also
 covers the codes of `OaCode` and the JSON a given input produces, so a
-committed openapi.json changes within 1.x only when the routes or the
+committed openapi.json changes within 2.x only when the routes or the
 types do. Message texts and performance are not part of the promise
 ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
 
@@ -508,7 +508,7 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/openapi 1.0.0](docs/spec/SPEC-001-openapi.md)
+- [SPEC-001: kariricode/openapi 2.0.0](docs/spec/SPEC-001-openapi.md)
 - [Architecture decision records](docs/adr) (6)
 - [QD-V460-COMPLIANCE: kariricode/openapi](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\OpenApi — Documentation](docs/README.md)
