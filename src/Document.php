@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace KaririCode\OpenApi;
 
+use KaririCode\OpenApi\Core\Model\Components;
+use KaririCode\OpenApi\Core\Model\Info;
+use KaririCode\OpenApi\Core\Model\Operation;
+use KaririCode\OpenApi\Core\Model\Parameter;
+use KaririCode\OpenApi\Core\Model\PathItem;
+use KaririCode\OpenApi\Core\Model\Schema;
+use KaririCode\OpenApi\Core\Model\SecurityRequirement;
+use KaririCode\OpenApi\Core\Model\SecurityScheme;
+use KaririCode\OpenApi\Core\Model\Server;
+use KaririCode\OpenApi\Core\Model\Tag;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Exception\DocumentException;
-use KaririCode\OpenApi\Model\Components;
-use KaririCode\OpenApi\Model\Info;
-use KaririCode\OpenApi\Model\Operation;
-use KaririCode\OpenApi\Model\Parameter;
-use KaririCode\OpenApi\Model\PathItem;
-use KaririCode\OpenApi\Model\Schema;
-use KaririCode\OpenApi\Model\SecurityRequirement;
-use KaririCode\OpenApi\Model\SecurityScheme;
-use KaririCode\OpenApi\Model\Server;
-use KaririCode\OpenApi\Model\Tag;
 
 /**
  * An OpenAPI 3.1 description of an API: what it is (Info), where it is

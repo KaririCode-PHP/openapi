@@ -12,7 +12,7 @@ a description can also be built by hand. Every object checks the rules the
 specification states for it when it is built (ADR-001).
 
 Dependencies: `kariricode/exception` ^2.1.1, for the Configuration family
-base and the OA block (ADR-006), and `kariricode/router` ^4.2, imported only
+base and the OA block (ADR-006), and `kariricode/router` ^5.0, imported only
 under `Integration\Router` (ADR-003).
 
 ## 2. Types
@@ -20,24 +20,24 @@ under `Integration\Router` (ADR-003).
 | Type | Kind | Role |
 |---|---|---|
 | `Document` | final readonly | the description: info, servers, paths, components, security, tags; `with*()` checks the rules that span it |
-| `Model\Info`, `Contact`, `License`, `Server`, `Tag` | final readonly | what the API is, who answers for it, where it is served, how its operations group |
-| `Model\PathItem` | final readonly | the operations of one path, by method |
-| `Model\Operation` | final readonly | one method on one path: id, texts, tags, parameters, body, responses, deprecation, security |
-| `Model\Parameter` | final readonly | a path, query, header or cookie parameter with its schema |
-| `Model\RequestBody`, `Response`, `MediaType`, `Header` | final readonly | bodies by media type, responses by status, response headers |
-| `Model\Components` | final readonly | schemas and security schemes by name |
-| `Model\SecurityScheme`, `OAuthFlow`, `SecurityRequirement` | final readonly | how a client proves who it is, and which schemes an operation asks for |
-| `Model\Schema` | final readonly | a JSON Schema 2020-12 schema: named constructors, `with*()` refinements, `references()` |
-| `Model\Text`, `Model\JsonValue` | final readonly, `@internal` | the rules the model shares: non-empty texts, values JSON can carry |
+| `Core\Model\Info`, `Contact`, `License`, `Server`, `Tag` | final readonly | what the API is, who answers for it, where it is served, how its operations group |
+| `Core\Model\PathItem` | final readonly | the operations of one path, by method |
+| `Core\Model\Operation` | final readonly | one method on one path: id, texts, tags, parameters, body, responses, deprecation, security |
+| `Core\Model\Parameter` | final readonly | a path, query, header or cookie parameter with its schema |
+| `Core\Model\RequestBody`, `Response`, `MediaType`, `Header` | final readonly | bodies by media type, responses by status, response headers |
+| `Core\Model\Components` | final readonly | schemas and security schemes by name |
+| `Core\Model\SecurityScheme`, `OAuthFlow`, `SecurityRequirement` | final readonly | how a client proves who it is, and which schemes an operation asks for |
+| `Core\Model\Schema` | final readonly | a JSON Schema 2020-12 schema: named constructors, `with*()` refinements, `references()` |
+| `Core\Model\Text`, `Core\Model\JsonValue` | final readonly, `@internal` | the rules the model shares: non-empty texts, values JSON can carry |
 | `Enum\OperationMethod`, `ParameterLocation`, `ScalarType` | enum, string-backed | the eight methods of a path item; the four parameter locations; the four JSON scalar types an attribute can name |
 | `Attribute\Operation`, `Parameter`, `RequestBody`, `Response`, `Tag`, `Undocumented` | attribute | what a route handler, or its class, declares |
 | `Attribute\Property`, `Component` | attribute | what a public property, or a class, adds to its schema |
-| `Generator\SchemaGenerator` | final readonly | JSON Schema from a PHP type |
-| `Generator\GeneratedSchema` | final readonly | the schema of a type and the components it needs; `into()` adds them to a document |
-| `Generator\Registrations` | final, `@internal` | the components one `generate()` call has claimed and defined |
+| `Core\Generator\SchemaGenerator` | final readonly | JSON Schema from a PHP type |
+| `Core\Generator\GeneratedSchema` | final readonly | the schema of a type and the components it needs; `into()` adds them to a document |
+| `Core\Generator\Registrations` | final, `@internal` | the components one `generate()` call has claimed and defined |
 | `Integration\Router\RouteDescriber` | final readonly | a document's paths from a router's routes |
 | `Integration\Router\HandlerAttributes` | final readonly, `@internal` | the attributes read from one route handler |
-| `Writer\JsonWriter` | final readonly | the document as JSON, with references and security requirements resolved |
+| `Core\Writer\JsonWriter` | final readonly | the document as JSON, with references and security requirements resolved |
 | `Exception\OaCode` | enum, int-backed | the codes of block 3800–3899 |
 | `Exception\OpenApiException` | interface | the marker every exception implements; `$errorCode` |
 | `Exception\DocumentException`, `SchemaException` | final, Configuration family | the model and the document; PHP types |

@@ -1,6 +1,6 @@
 # KaririCode\OpenApi — Documentation
 
-Where each decision about `kariricode/openapi` 1.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.6.0 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^4.2.
+Where each decision about `kariricode/openapi` 2.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.6.0 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^5.0.
 
 ## Architecture
 
@@ -65,10 +65,11 @@ kariricode-openapi/
 │   ├── Attribute/        the eight attributes a handler or a class carries
 │   ├── Enum/             OperationMethod, ParameterLocation, ScalarType
 │   ├── Exception/        OaCode, OpenApiException, DocumentException, SchemaException
-│   ├── Generator/        SchemaGenerator, GeneratedSchema, Registrations
-│   ├── Integration/Router/  RouteDescriber, HandlerAttributes
-│   ├── Model/            the OpenAPI objects and Schema
-│   └── Writer/           JsonWriter
+│   ├── Core/
+│   │   ├── Generator/    SchemaGenerator, GeneratedSchema, Registrations
+│   │   ├── Model/        the OpenAPI objects and Schema
+│   │   └── Writer/       JsonWriter
+│   └── Integration/Router/  RouteDescriber, HandlerAttributes
 ├── tests/
 │   ├── Unit/             one test class per part
 │   ├── Integration/      a bookstore's routes, described and compared with a validated document

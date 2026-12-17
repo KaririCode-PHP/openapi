@@ -6,6 +6,34 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-17
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 1.x | 2.0 |
+  |---|---|
+  | `KaririCode\OpenApi\Generator\` | `KaririCode\OpenApi\Core\Generator\` |
+  | `KaririCode\OpenApi\Model\` | `KaririCode\OpenApi\Core\Model\` |
+  | `KaririCode\OpenApi\Writer\` | `KaririCode\OpenApi\Core\Writer\` |
+
+- The tests mirror the new folders.
+- Requires kariricode/router ^5.0, which moved its folders the same way.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [1.0.1] — 2026-12-16
 
 ### Fixed
@@ -46,6 +74,7 @@ rewritten for KaririCode Specification 4.6.0 and OpenAPI 3.1.2.
 - ADR-001 to ADR-006, SPEC-001, the documentation index, the quality record
   QD-V460-COMPLIANCE, SECURITY.md with the threat model and the ASVS map.
 
-[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/KaririCode-PHP/openapi/releases/tag/v1.0.1
 [1.0.0]: https://github.com/KaririCode-PHP/openapi/releases/tag/v1.0.0
