@@ -42,11 +42,11 @@ final readonly class Response
         public array $content = [],
         public array $headers = [],
     ) {
-        Text::required($description, 'Response', 'description');
+        Text::required(value: $description, object: 'Response', field: 'description');
         MediaType::check($content);
 
         foreach (array_keys($headers) as $name) {
-            Text::required($name, 'Response', 'header name');
+            Text::required(value: $name, object: 'Response', field: 'header name');
         }
     }
 

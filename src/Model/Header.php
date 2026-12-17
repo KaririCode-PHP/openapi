@@ -38,6 +38,6 @@ final readonly class Header
         public bool $required = false,
         public bool $deprecated = false,
     ) {
-        Text::optional($description, 'Header', 'description');
+        Text::optional(value: $description, object: 'Header', field: 'description');
     }
 }

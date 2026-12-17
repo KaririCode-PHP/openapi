@@ -57,7 +57,7 @@ final readonly class SecurityScheme
         public array $flows = [],
         public ?string $openIdConnectUrl = null,
     ) {
-        Text::optional($description, 'SecurityScheme', 'description');
+        Text::optional(value: $description, object: 'SecurityScheme', field: 'description');
     }
 
     /**
@@ -65,13 +65,13 @@ final readonly class SecurityScheme
      */
     public static function apiKey(string $name, ParameterLocation $in, ?string $description = null): self
     {
-        Text::required($name, 'SecurityScheme', 'name');
+        Text::required(value: $name, object: 'SecurityScheme', field: 'name');
 
         if ($in === ParameterLocation::Path) {
             throw DocumentException::invalidSecurityScheme('an API key travels in a query parameter, a header or a cookie, not in the path.');
         }
 
-        return new self('apiKey', $description, name: $name, in: $in);
+        return new self(type: 'apiKey', description: $description, name: $name, in: $in);
     }
 
     /**
@@ -82,16 +82,16 @@ final readonly class SecurityScheme
      */
     public static function http(string $scheme, ?string $bearerFormat = null, ?string $description = null): self
     {
-        Text::required($scheme, 'SecurityScheme', 'scheme');
-        Text::optional($bearerFormat, 'SecurityScheme', 'bearerFormat');
+        Text::required(value: $scheme, object: 'SecurityScheme', field: 'scheme');
+        Text::optional(value: $bearerFormat, object: 'SecurityScheme', field: 'bearerFormat');
 
-        return new self('http', $description, scheme: $scheme, bearerFormat: $bearerFormat);
+        return new self(type: 'http', description: $description, scheme: $scheme, bearerFormat: $bearerFormat);
     }
 
     /** HTTP authentication with a bearer token (RFC 6750). */
     public static function bearer(?string $format = null, ?string $description = null): self
     {
-        return self::http('bearer', $format, $description);
+        return self::http(scheme: 'bearer', bearerFormat: $format, description: $description);
     }
 
     public static function mutualTls(?string $description = null): self
@@ -114,7 +114,7 @@ final readonly class SecurityScheme
             self::checkFlow($kind, $flow);
         }
 
-        return new self('oauth2', $description, flows: $flows);
+        return new self(type: 'oauth2', description: $description, flows: $flows);
     }
 
     /**
@@ -122,9 +122,9 @@ final readonly class SecurityScheme
      */
     public static function openIdConnect(string $url, ?string $description = null): self
     {
-        Text::required($url, 'SecurityScheme', 'openIdConnectUrl');
+        Text::required(value: $url, object: 'SecurityScheme', field: 'openIdConnectUrl');
 
-        return new self('openIdConnect', $description, openIdConnectUrl: $url);
+        return new self(type: 'openIdConnect', description: $description, openIdConnectUrl: $url);
     }
 
     /**

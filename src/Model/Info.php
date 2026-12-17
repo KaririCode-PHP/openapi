@@ -43,10 +43,10 @@ final readonly class Info
         public ?Contact $contact = null,
         public ?License $license = null,
     ) {
-        Text::required($title, 'Info', 'title');
-        Text::required($version, 'Info', 'version');
-        Text::optional($summary, 'Info', 'summary');
-        Text::optional($description, 'Info', 'description');
-        Text::optional($termsOfService, 'Info', 'termsOfService');
+        Text::required(value: $title, object: 'Info', field: 'title');
+        Text::required(value: $version, object: 'Info', field: 'version');
+        Text::optional(value: $summary, object: 'Info', field: 'summary');
+        Text::optional(value: $description, object: 'Info', field: 'description');
+        Text::optional(value: $termsOfService, object: 'Info', field: 'termsOfService');
     }
 }

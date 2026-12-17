@@ -46,12 +46,12 @@ final readonly class OAuthFlow
         public ?string $refreshUrl = null,
         public array $scopes = [],
     ) {
-        Text::optional($authorizationUrl, 'OAuthFlow', 'authorizationUrl');
-        Text::optional($tokenUrl, 'OAuthFlow', 'tokenUrl');
-        Text::optional($refreshUrl, 'OAuthFlow', 'refreshUrl');
+        Text::optional(value: $authorizationUrl, object: 'OAuthFlow', field: 'authorizationUrl');
+        Text::optional(value: $tokenUrl, object: 'OAuthFlow', field: 'tokenUrl');
+        Text::optional(value: $refreshUrl, object: 'OAuthFlow', field: 'refreshUrl');
 
         foreach (array_keys($scopes) as $scope) {
-            Text::required($scope, 'OAuthFlow', 'scope name');
+            Text::required(value: $scope, object: 'OAuthFlow', field: 'scope name');
         }
     }
 }

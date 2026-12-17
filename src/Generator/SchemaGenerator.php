@@ -80,9 +80,9 @@ final readonly class SchemaGenerator
     public function generate(string $type): GeneratedSchema
     {
         $found = new Registrations();
-        $schema = $this->byName($type, $type, $found);
+        $schema = $this->byName(name: $type, where: $type, found: $found);
 
-        return new GeneratedSchema($schema, $found->components(), $found->origins());
+        return new GeneratedSchema(schema: $schema, components: $found->components(), origins: $found->origins());
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class SchemaGenerator
         }
 
         if (class_exists($name) || interface_exists($name)) {
-            return $this->byClass(new ReflectionClass($name), $where, $found);
+            return $this->byClass(class: new ReflectionClass($name), where: $where, found: $found);
         }
 
         throw SchemaException::unknownType($name);
@@ -156,9 +156,9 @@ final readonly class SchemaGenerator
             $attributes = $property->getAttributes(Property::class);
             $attribute = $attributes === [] ? null : $attributes[0]->newInstance();
             $schema = $schema->withProperty(
-                $attribute->name ?? $property->getName(),
-                $this->propertySchema($property, $attribute, $found),
-                self::isRequired($property),
+                name: $attribute->name ?? $property->getName(),
+                schema: $this->propertySchema(property: $property, attribute: $attribute, found: $found),
+                required: self::isRequired($property),
             );
         }
 
@@ -195,8 +195,8 @@ final readonly class SchemaGenerator
     {
         $items = $attribute?->items;
         $schema = $items === null
-            ? $this->typeSchema($property->getType(), $property, $found)
-            : $this->itemsSchema($items, $property, $found);
+            ? $this->typeSchema(type: $property->getType(), property: $property, found: $found)
+            : $this->itemsSchema(items: $items, property: $property, found: $found);
 
         return $attribute === null ? $schema : self::bounds(self::describe($schema, $attribute), $attribute);
     }
@@ -212,7 +212,7 @@ final readonly class SchemaGenerator
             throw SchemaException::itemsOnNonArray(self::where($property));
         }
 
-        $schema = Schema::array($items instanceof ScalarType ? $items->schema() : $this->byName($items, self::where($property), $found));
+        $schema = Schema::array($items instanceof ScalarType ? $items->schema() : $this->byName(name: $items, where: self::where($property), found: $found));
 
         return $type->allowsNull() ? $schema->nullable() : $schema;
     }
@@ -224,8 +224,8 @@ final readonly class SchemaGenerator
     {
         return match (true) {
             $type === null => Schema::any(),
-            $type instanceof ReflectionNamedType => $this->namedSchema($type, $property, $found),
-            $type instanceof ReflectionUnionType => $this->unionSchema($type, $property, $found),
+            $type instanceof ReflectionNamedType => $this->namedSchema(type: $type, property: $property, found: $found),
+            $type instanceof ReflectionUnionType => $this->unionSchema(type: $type, property: $property, found: $found),
             default => throw SchemaException::unsupportedType(self::where($property), 'an intersection type names no single shape'),
         };
     }
@@ -237,8 +237,8 @@ final readonly class SchemaGenerator
     {
         $name = $type->getName();
         $schema = $name === 'self' || $name === 'static'
-            ? $this->byClass($property->getDeclaringClass(), self::where($property), $found)
-            : $this->byName($name, self::where($property), $found);
+            ? $this->byClass(class: $property->getDeclaringClass(), where: self::where($property), found: $found)
+            : $this->byName(name: $name, where: self::where($property), found: $found);
 
         return $type->allowsNull() && $name !== 'null' && $name !== 'mixed' ? $schema->nullable() : $schema;
     }
@@ -252,7 +252,7 @@ final readonly class SchemaGenerator
 
         foreach ($type->getTypes() as $member) {
             if (!$member instanceof ReflectionNamedType || $member->getName() !== 'null') {
-                $members[] = $this->typeSchema($member, $property, $found);
+                $members[] = $this->typeSchema(type: $member, property: $property, found: $found);
             }
         }
 

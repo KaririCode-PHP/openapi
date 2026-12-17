@@ -49,13 +49,13 @@ final readonly class PathItem
             }
         }
 
-        Text::optional($summary, 'PathItem', 'summary');
-        Text::optional($description, 'PathItem', 'description');
+        Text::optional(value: $summary, object: 'PathItem', field: 'summary');
+        Text::optional(value: $description, object: 'PathItem', field: 'description');
     }
 
     /** The path item with $operation under $method, in place of the one it had. */
     public function withOperation(OperationMethod $method, Operation $operation): self
     {
-        return new self([...$this->operations, $method->value => $operation], $this->summary, $this->description);
+        return new self(operations: [...$this->operations, $method->value => $operation], summary: $this->summary, description: $this->description);
     }
 }

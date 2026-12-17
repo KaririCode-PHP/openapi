@@ -56,7 +56,7 @@ final class Registrations
             return true;
         }
 
-        return $owner === $type ? false : throw SchemaException::componentNameTaken($name, $owner, $type);
+        return $owner === $type ? false : throw SchemaException::componentNameTaken(name: $name, taken: $owner, type: $type);
     }
 
     public function define(string $name, Schema $schema): void

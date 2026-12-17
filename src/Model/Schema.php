@@ -144,7 +144,7 @@ final readonly class Schema
                 throw DocumentException::invalidSchema('required', 'names a property that properties does not define.');
             }
 
-            $schema = $schema->withProperty($name, $properties[$name], required: true);
+            $schema = $schema->withProperty(name: $name, schema: $properties[$name], required: true);
         }
 
         return $schema;
@@ -304,7 +304,7 @@ final readonly class Schema
      */
     public function withLength(int $min, ?int $max = null): self
     {
-        [$min, $max] = self::range('minLength', $min, $max);
+        [$min, $max] = self::range(keyword: 'minLength', min: $min, max: $max);
         $keywords = $this->keywords;
         unset($keywords['minLength'], $keywords['maxLength']);
 
@@ -327,7 +327,7 @@ final readonly class Schema
      */
     public function withItemCount(int $min, ?int $max = null, bool $unique = false): self
     {
-        [$min, $max] = self::range('minItems', $min, $max);
+        [$min, $max] = self::range(keyword: 'minItems', min: $min, max: $max);
         $keywords = $this->keywords;
         unset($keywords['minItems'], $keywords['maxItems'], $keywords['uniqueItems']);
 
