@@ -89,7 +89,7 @@ final readonly class Document
 
     public function withServer(Server $server): self
     {
-        return new self($this->info, [...$this->servers, $server], $this->paths, $this->components, $this->security, $this->tags);
+        return new self(info: $this->info, servers: [...$this->servers, $server], paths: $this->paths, components: $this->components, security: $this->security, tags: $this->tags);
     }
 
     /**
@@ -101,12 +101,12 @@ final readonly class Document
     {
         return in_array($tag, $this->tags)
             ? $this
-            : new self($this->info, $this->servers, $this->paths, $this->components, $this->security, [...$this->tags, $tag]);
+            : new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components, security: $this->security, tags: [...$this->tags, $tag]);
     }
 
     public function withSecurity(SecurityRequirement $requirement): self
     {
-        return new self($this->info, $this->servers, $this->paths, $this->components, [...$this->security, $requirement], $this->tags);
+        return new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components, security: [...$this->security, $requirement], tags: $this->tags);
     }
 
     /**
@@ -125,7 +125,7 @@ final readonly class Document
 
         $paths = [...$this->paths, $path => $item->withOperation($method, $operation)];
 
-        return new self($this->info, $this->servers, $paths, $this->components, $this->security, $this->tags);
+        return new self(info: $this->info, servers: $this->servers, paths: $paths, components: $this->components, security: $this->security, tags: $this->tags);
     }
 
     /**
@@ -133,7 +133,7 @@ final readonly class Document
      */
     public function withSchema(string $name, Schema $schema): self
     {
-        return new self($this->info, $this->servers, $this->paths, $this->components->withSchema($name, $schema), $this->security, $this->tags);
+        return new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components->withSchema($name, $schema), security: $this->security, tags: $this->tags);
     }
 
     /**
@@ -141,7 +141,7 @@ final readonly class Document
      */
     public function withSecurityScheme(string $name, SecurityScheme $scheme): self
     {
-        return new self($this->info, $this->servers, $this->paths, $this->components->withSecurityScheme($name, $scheme), $this->security, $this->tags);
+        return new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components->withSecurityScheme($name, $scheme), security: $this->security, tags: $this->tags);
     }
 
     /**
@@ -165,7 +165,7 @@ final readonly class Document
             $shapes[$shape] = $path;
 
             foreach ($item->operations as $operation) {
-                self::checkPathParameters($path, $names, $operation);
+                self::checkPathParameters(path: $path, names: $names, operation: $operation);
                 $operationIds[] = $operation->operationId;
             }
         }

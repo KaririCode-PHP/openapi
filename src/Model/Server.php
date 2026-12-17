@@ -37,7 +37,7 @@ final readonly class Server
         public string $url,
         public ?string $description = null,
     ) {
-        Text::required($url, 'Server', 'url');
-        Text::optional($description, 'Server', 'description');
+        Text::required(value: $url, object: 'Server', field: 'url');
+        Text::optional(value: $description, object: 'Server', field: 'description');
     }
 }

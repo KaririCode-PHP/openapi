@@ -38,7 +38,7 @@ final readonly class Tag
         public string $name,
         public ?string $description = null,
     ) {
-        Text::required($name, 'Tag', 'name');
-        Text::optional($description, 'Tag', 'description');
+        Text::required(value: $name, object: 'Tag', field: 'name');
+        Text::optional(value: $description, object: 'Tag', field: 'description');
     }
 }

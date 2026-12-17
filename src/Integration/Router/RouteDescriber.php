@@ -92,7 +92,7 @@ final readonly class RouteDescriber
         $origins = [];
 
         foreach ($router->routes() as $route) {
-            [$document, $origins] = $this->route($route, $document, $origins);
+            [$document, $origins] = $this->route(route: $route, document: $document, origins: $origins);
         }
 
         return $document;
@@ -119,22 +119,22 @@ final readonly class RouteDescriber
         $responses = $this->responses($attributes->responses, $generated);
         $body = $attributes->requestBody === null ? null : $this->requestBody($attributes->requestBody, $generated);
         $parameters = $this->parameters($attributes->parameters, $generated);
-        [$document, $origins] = self::merge($document, $generated, $origins);
+        [$document, $origins] = self::merge(document: $document, generated: $generated, origins: $origins);
 
         foreach (self::variants($route->compiledPattern) as $index => [$path, $names]) {
             foreach ($methods as $method) {
                 $operation = new Operation(
-                    operationId: self::operationId($route, $attributes, count($methods) > 1 ? $method : null, $index),
+                    operationId: self::operationId(route: $route, attributes: $attributes, method: count($methods) > 1 ? $method : null, variant: $index),
                     summary: $attributes->operation?->summary,
                     description: $attributes->operation?->description,
                     tags: self::tags($attributes),
-                    parameters: self::withPathParameters($route->compiledPattern, $names, $parameters),
+                    parameters: self::withPathParameters(pattern: $route->compiledPattern, names: $names, declared: $parameters),
                     requestBody: $body,
                     responses: $responses,
                     deprecated: $attributes->operation->deprecated ?? false,
                     security: self::security($attributes),
                 );
-                $document = $document->withOperation($path, $method, $operation);
+                $document = $document->withOperation(path: $path, method: $method, operation: $operation);
             }
         }
 
@@ -281,7 +281,7 @@ final readonly class RouteDescriber
         foreach ($attributes as $attribute) {
             $content = $attribute->type === null
                 ? []
-                : [$attribute->contentType => new MediaType($this->body($attribute->type, $attribute->list, $generated))];
+                : [$attribute->contentType => new MediaType($this->body(type: $attribute->type, list: $attribute->list, generated: $generated))];
             $responses[$attribute->status] = new Response($attribute->description, $content);
         }
 
@@ -297,9 +297,9 @@ final readonly class RouteDescriber
     private function requestBody(RequestBodyAttribute $attribute, array &$generated): RequestBody
     {
         return new RequestBody(
-            [$attribute->contentType => new MediaType($this->body($attribute->type, $attribute->list, $generated))],
-            $attribute->description,
-            $attribute->required,
+            content: [$attribute->contentType => new MediaType($this->body(type: $attribute->type, list: $attribute->list, generated: $generated))],
+            description: $attribute->description,
+            required: $attribute->required,
         );
     }
 
@@ -318,11 +318,11 @@ final readonly class RouteDescriber
 
         foreach ($attributes as $attribute) {
             $parameters[] = new Parameter(
-                $attribute->name,
-                $attribute->in,
-                $this->body($attribute->type, false, $generated),
-                $attribute->required || $attribute->in === ParameterLocation::Path,
-                $attribute->description,
+                name: $attribute->name,
+                in: $attribute->in,
+                schema: $this->body(type: $attribute->type, list: false, generated: $generated),
+                required: $attribute->required || $attribute->in === ParameterLocation::Path,
+                description: $attribute->description,
             );
         }
 
@@ -366,7 +366,7 @@ final readonly class RouteDescriber
                 $owner = $origins[$name] ?? $type;
 
                 if ($owner !== $type) {
-                    throw SchemaException::componentNameTaken($name, $owner, $type);
+                    throw SchemaException::componentNameTaken(name: $name, taken: $owner, type: $type);
                 }
 
                 $origins[$name] = $type;

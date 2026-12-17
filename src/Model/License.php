@@ -39,9 +39,9 @@ final readonly class License
         public ?string $identifier = null,
         public ?string $url = null,
     ) {
-        Text::required($name, 'License', 'name');
-        Text::optional($identifier, 'License', 'identifier');
-        Text::optional($url, 'License', 'url');
+        Text::required(value: $name, object: 'License', field: 'name');
+        Text::optional(value: $identifier, object: 'License', field: 'identifier');
+        Text::optional(value: $url, object: 'License', field: 'url');
 
         if ($identifier !== null && $url !== null) {
             throw DocumentException::invalidLicense();

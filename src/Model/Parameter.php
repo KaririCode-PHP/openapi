@@ -44,8 +44,8 @@ final readonly class Parameter
         public ?string $description = null,
         public bool $deprecated = false,
     ) {
-        Text::required($name, 'Parameter', 'name');
-        Text::optional($description, 'Parameter', 'description');
+        Text::required(value: $name, object: 'Parameter', field: 'name');
+        Text::optional(value: $description, object: 'Parameter', field: 'description');
 
         if ($in === ParameterLocation::Path && !$required) {
             throw DocumentException::pathParameterNotRequired($name);
@@ -55,22 +55,22 @@ final readonly class Parameter
     /** A segment of the path, written {name} in the path template; always required. */
     public static function path(string $name, Schema $schema, ?string $description = null): self
     {
-        return new self($name, ParameterLocation::Path, $schema, true, $description);
+        return new self(name: $name, in: ParameterLocation::Path, schema: $schema, required: true, description: $description);
     }
 
     public static function query(string $name, Schema $schema, ?string $description = null, bool $required = false): self
     {
-        return new self($name, ParameterLocation::Query, $schema, $required, $description);
+        return new self(name: $name, in: ParameterLocation::Query, schema: $schema, required: $required, description: $description);
     }
 
     public static function header(string $name, Schema $schema, ?string $description = null, bool $required = false): self
     {
-        return new self($name, ParameterLocation::Header, $schema, $required, $description);
+        return new self(name: $name, in: ParameterLocation::Header, schema: $schema, required: $required, description: $description);
     }
 
     public static function cookie(string $name, Schema $schema, ?string $description = null, bool $required = false): self
     {
-        return new self($name, ParameterLocation::Cookie, $schema, $required, $description);
+        return new self(name: $name, in: ParameterLocation::Cookie, schema: $schema, required: $required, description: $description);
     }
 
     /** The key that makes a parameter unique within an operation: location and name. */

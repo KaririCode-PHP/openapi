@@ -62,12 +62,12 @@ final readonly class Operation
         public bool $deprecated = false,
         public ?array $security = null,
     ) {
-        Text::optional($operationId, 'Operation', 'operationId');
-        Text::optional($summary, 'Operation', 'summary');
-        Text::optional($description, 'Operation', 'description');
+        Text::optional(value: $operationId, object: 'Operation', field: 'operationId');
+        Text::optional(value: $summary, object: 'Operation', field: 'summary');
+        Text::optional(value: $description, object: 'Operation', field: 'description');
 
         foreach ($tags as $tag) {
-            Text::required($tag, 'Operation', 'tag');
+            Text::required(value: $tag, object: 'Operation', field: 'tag');
         }
 
         self::checkParameters($parameters);

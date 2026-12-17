@@ -150,6 +150,6 @@ final class DocumentException extends ConfigurationFailure implements OpenApiExc
 
     public static function unencodable(JsonException $previous): self
     {
-        return new self(OaCode::Unencodable, 'The document cannot be written as JSON: ' . $previous->getMessage() . '.', $previous);
+        return new self(code: OaCode::Unencodable, message: 'The document cannot be written as JSON: ' . $previous->getMessage() . '.', previous: $previous);
     }
 }

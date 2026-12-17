@@ -43,10 +43,10 @@ final readonly class SecurityRequirement
         public array $schemes = [],
     ) {
         foreach ($schemes as $name => $scopes) {
-            Text::required($name, 'SecurityRequirement', 'scheme name');
+            Text::required(value: $name, object: 'SecurityRequirement', field: 'scheme name');
 
             foreach ($scopes as $scope) {
-                Text::required($scope, 'SecurityRequirement', 'scope');
+                Text::required(value: $scope, object: 'SecurityRequirement', field: 'scope');
             }
         }
     }

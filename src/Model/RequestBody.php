@@ -47,12 +47,12 @@ final readonly class RequestBody
         }
 
         MediaType::check($content);
-        Text::optional($description, 'RequestBody', 'description');
+        Text::optional(value: $description, object: 'RequestBody', field: 'description');
     }
 
     /** A required application/json body. */
     public static function json(Schema $schema, ?string $description = null): self
     {
-        return new self(['application/json' => new MediaType($schema)], $description, required: true);
+        return new self(content: ['application/json' => new MediaType($schema)], description: $description, required: true);
     }
 }

@@ -38,8 +38,8 @@ final readonly class Contact
         public ?string $url = null,
         public ?string $email = null,
     ) {
-        Text::optional($name, 'Contact', 'name');
-        Text::optional($url, 'Contact', 'url');
-        Text::optional($email, 'Contact', 'email');
+        Text::optional(value: $name, object: 'Contact', field: 'name');
+        Text::optional(value: $url, object: 'Contact', field: 'url');
+        Text::optional(value: $email, object: 'Contact', field: 'email');
     }
 }
