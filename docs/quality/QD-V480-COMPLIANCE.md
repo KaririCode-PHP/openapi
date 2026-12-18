@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/openapi
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `43e84a3d545ba1d4214ad2a977df10b42e568937`
-(2026-12-18), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `3990b1107355b6260182c204f8eaeca5d21a7172`
+(2026-12-18), [run 50247774938](https://github.com/KaririCode-PHP/openapi/actions/runs/50247774938), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 3.0.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -19,7 +19,7 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 248 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 65 file(s) in 136 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 65 file(s) in 61 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `kcode perf:cachegrind` | the declared benchmarks against their baseline | none declared: the README states no performance number, and the component is not on the request path: an application builds the document once, at deploy time or behind a cache, and serves the file (E-078, ADR-007) | not applicable |
 | Unit tests | `composer test` | every suite passes; failOn* set | 298 tests, 1222 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 5 escaped | pass |
@@ -53,7 +53,7 @@ them byte for byte.
 ## Reproduction
 
 CI repeats every row above on each push to `main`
-(the local run).
+([run 50247774938](https://github.com/KaririCode-PHP/openapi/actions/runs/50247774938)).
 
 ## Not automated
 
