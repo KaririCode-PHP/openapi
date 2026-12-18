@@ -55,3 +55,11 @@ review its changes, and client generators read it.
 - KaririCode Specification 4.6.0 §32.3 and §17.2.
 - kariricode/parser ADR-019 (the model of the three tiers).
 - ADR-001 (determinism of the writer).
+
+## Amendment — 3.0.0 (2026-12-18)
+
+The promise holds within each major release: what this record says of 1.x
+holds of 2.x and of 3.x. 3.0.0 breaks it once, as a major may: each failure
+becomes a final class of its own (ADR-007), and the package requires
+kariricode/router 6.0. The codes, the API of the model and the JSON a given
+input produces do not change.

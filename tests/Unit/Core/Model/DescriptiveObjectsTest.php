@@ -12,6 +12,8 @@ use KaririCode\OpenApi\Core\Model\Server;
 use KaririCode\OpenApi\Core\Model\Tag;
 use KaririCode\OpenApi\Core\Model\Text;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
+use KaririCode\OpenApi\Exception\InvalidLicenseException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -80,7 +82,7 @@ final class DescriptiveObjectsTest extends TestCase
     #[Test]
     public function aLicenseNamesAnIdentifierOrAUrlNotBoth(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidLicense());
+        $this->expectExceptionObject(InvalidLicenseException::identifierAndUrl());
 
         new License('MIT', identifier: 'MIT', url: 'https://opensource.org/license/mit');
     }
@@ -92,7 +94,7 @@ final class DescriptiveObjectsTest extends TestCase
         Text::optional(null, 'Info', 'summary');
         Text::optional('y', 'Info', 'summary');
 
-        $this->expectExceptionObject(DocumentException::emptyText('Info', 'summary'));
+        $this->expectExceptionObject(EmptyTextException::in('Info', 'summary'));
 
         Text::optional('', 'Info', 'summary');
     }

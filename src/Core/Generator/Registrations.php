@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Generator;
 
 use KaririCode\OpenApi\Core\Model\Schema;
+use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Exception\SchemaException;
 
 /**
@@ -56,7 +57,7 @@ final class Registrations
             return true;
         }
 
-        return $owner === $type ? false : throw SchemaException::componentNameTaken(name: $name, taken: $owner, type: $type);
+        return $owner === $type ? false : throw ComponentNameTakenException::claimed(name: $name, owner: $owner, type: $type);
     }
 
     public function define(string $name, Schema $schema): void

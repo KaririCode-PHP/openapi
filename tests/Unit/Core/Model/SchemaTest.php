@@ -7,6 +7,9 @@ namespace KaririCode\OpenApi\Tests\Unit\Core\Model;
 use KaririCode\OpenApi\Core\Model\JsonValue;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidComponentNameException;
+use KaririCode\OpenApi\Exception\InvalidJsonValueException;
+use KaririCode\OpenApi\Exception\InvalidSchemaException;
 use KaririCode\OpenApi\Exception\OaCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -37,7 +40,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function anEmptyFormatIsRefused(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSchema('format', 'needs a non-empty text.'));
+        $this->expectExceptionObject(InvalidSchemaException::emptyText('format'));
 
         Schema::string('');
     }
@@ -59,9 +62,10 @@ final class SchemaTest extends TestCase
         try {
             Schema::object(['id' => Schema::integer()], required: ['id', 'title']);
             self::fail('a required name without its property must fail');
-        } catch (DocumentException $e) {
+        } catch (InvalidSchemaException $e) {
             self::assertSame(OaCode::InvalidSchema, $e->errorCode);
-            self::assertSame('[OA_3807] Schema keyword required names a property that properties does not define.', $e->getMessage());
+            self::assertSame('[OA_3807] Schema keyword required names "title", which properties does not define.', $e->getMessage());
+            self::assertSame('title', $e->property);
         }
     }
 
@@ -85,7 +89,7 @@ final class SchemaTest extends TestCase
     {
         self::assertSame(['$ref' => '#/components/schemas/Book.v2_x-y'], Schema::ref('Book.v2_x-y')->keywords);
 
-        $this->expectExceptionObject(DocumentException::invalidComponentName('Not a name'));
+        $this->expectExceptionObject(InvalidComponentNameException::named('Not a name'));
 
         Schema::ref('Not a name');
     }
@@ -123,7 +127,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function anEmptyEnumIsRefused(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSchema('enum', 'needs at least one value.'));
+        $this->expectExceptionObject(InvalidSchemaException::emptyEnum());
 
         Schema::enum([]);
     }
@@ -131,7 +135,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function anEnumValueMustBeAJsonScalar(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidJsonValue('Schema keyword enum'));
+        $this->expectExceptionObject(InvalidJsonValueException::inKeyword('enum'));
 
         Schema::enum(['a', ['nested']]);
     }
@@ -139,7 +143,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function anEnumValueCannotBeInfinite(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidJsonValue('Schema keyword enum'));
+        $this->expectExceptionObject(InvalidJsonValueException::inKeyword('enum'));
 
         Schema::enum([INF]);
     }
@@ -169,7 +173,7 @@ final class SchemaTest extends TestCase
     #[DataProvider('compositionKeywords')]
     public function aCompositionNeedsASchema(string $keyword): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSchema($keyword, 'needs at least one schema.'));
+        $this->expectExceptionObject(InvalidSchemaException::emptyComposition($keyword));
 
         match ($keyword) {
             'allOf' => Schema::allOf(),
@@ -231,7 +235,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function aDefaultWithoutAJsonFormIsRefused(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidJsonValue('Schema keyword default'));
+        $this->expectExceptionObject(InvalidJsonValueException::inKeyword('default'));
 
         Schema::string()->withDefault(['ok', new stdClass()]);
     }
@@ -239,7 +243,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function anExampleWithoutAJsonFormIsRefused(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidJsonValue('Schema keyword examples'));
+        $this->expectExceptionObject(InvalidJsonValueException::inKeyword('examples'));
 
         Schema::number()->withExamples(1, NAN);
     }
@@ -264,21 +268,21 @@ final class SchemaTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, int, int|null, string}>
+     * @return iterable<string, array{string, int, int|null, InvalidSchemaException}>
      */
     public static function brokenRanges(): iterable
     {
-        yield 'negative length' => ['withLength', -1, null, 'minLength must be 0 or more.'];
-        yield 'length above its bound' => ['withLength', 5, 4, 'minLength must not pass the upper bound.'];
-        yield 'negative count' => ['withItemCount', -1, null, 'minItems must be 0 or more.'];
-        yield 'count above its bound' => ['withItemCount', 2, 1, 'minItems must not pass the upper bound.'];
+        yield 'negative length' => ['withLength', -1, null, InvalidSchemaException::negative('minLength')];
+        yield 'length above its bound' => ['withLength', 5, 4, InvalidSchemaException::lowerPastUpper('minLength')];
+        yield 'negative count' => ['withItemCount', -1, null, InvalidSchemaException::negative('minItems')];
+        yield 'count above its bound' => ['withItemCount', 2, 1, InvalidSchemaException::lowerPastUpper('minItems')];
     }
 
     #[Test]
     #[DataProvider('brokenRanges')]
-    public function aBrokenRangeIsRefused(string $method, int $min, ?int $max, string $rule): void
+    public function aBrokenRangeIsRefused(string $method, int $min, ?int $max, InvalidSchemaException $expected): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSchema(...explode(' ', $rule, 2)));
+        $this->expectExceptionObject($expected);
 
         Schema::string()->{$method}($min, $max);
     }
@@ -319,7 +323,7 @@ final class SchemaTest extends TestCase
     #[Test]
     public function aLowerBoundAboveTheUpperOneIsRefused(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSchema('minimum', 'must not pass the maximum.'));
+        $this->expectExceptionObject(InvalidSchemaException::minimumPastMaximum());
 
         Schema::integer()->withMaximum(2)->withMinimum(3);
     }
@@ -334,7 +338,7 @@ final class SchemaTest extends TestCase
             self::assertSame('[OA_3807] Schema keyword minimum must be a finite number.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::invalidSchema('maximum', 'must be a finite number.'));
+        $this->expectExceptionObject(InvalidSchemaException::notFinite('maximum'));
 
         Schema::number()->withMaximum(-INF);
     }
@@ -353,7 +357,7 @@ final class SchemaTest extends TestCase
             }
         }
 
-        $this->expectExceptionObject(DocumentException::invalidSchema('multipleOf', 'must be a finite number.'));
+        $this->expectExceptionObject(InvalidSchemaException::notFinite('multipleOf'));
 
         Schema::number()->withMultipleOf(INF);
     }

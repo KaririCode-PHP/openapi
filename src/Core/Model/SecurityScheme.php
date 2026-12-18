@@ -6,6 +6,7 @@ namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidSecuritySchemeException;
 
 /**
  * How a client proves who it is: an API key in a header, query parameter
@@ -68,7 +69,7 @@ final readonly class SecurityScheme
         Text::required(value: $name, object: 'SecurityScheme', field: 'name');
 
         if ($in === ParameterLocation::Path) {
-            throw DocumentException::invalidSecurityScheme('an API key travels in a query parameter, a header or a cookie, not in the path.');
+            throw InvalidSecuritySchemeException::apiKeyInPath();
         }
 
         return new self(type: 'apiKey', description: $description, name: $name, in: $in);
@@ -107,7 +108,7 @@ final readonly class SecurityScheme
     public static function oauth2(array $flows, ?string $description = null): self
     {
         if ($flows === []) {
-            throw DocumentException::invalidSecurityScheme('an oauth2 scheme needs at least one flow.');
+            throw InvalidSecuritySchemeException::withoutFlows();
         }
 
         foreach ($flows as $kind => $flow) {
@@ -132,15 +133,19 @@ final readonly class SecurityScheme
      */
     private static function checkFlow(string $kind, OAuthFlow $flow): void
     {
-        [$authorization, $token, $needs] = match ($kind) {
-            'implicit' => [true, false, 'an authorizationUrl'],
-            'password', 'clientCredentials' => [false, true, 'a tokenUrl'],
-            'authorizationCode' => [true, true, 'an authorizationUrl and a tokenUrl'],
-            default => throw DocumentException::invalidSecurityScheme('an OAuth flow is implicit, password, clientCredentials or authorizationCode.'),
+        [$authorization, $token] = match ($kind) {
+            'implicit' => [true, false],
+            'password', 'clientCredentials' => [false, true],
+            'authorizationCode' => [true, true],
+            default => throw InvalidSecuritySchemeException::unknownFlow($kind),
         };
 
-        if (($authorization && $flow->authorizationUrl === null) || ($token && $flow->tokenUrl === null)) {
-            throw DocumentException::invalidSecurityScheme("the {$kind} flow needs {$needs}.");
+        if ($authorization && $flow->authorizationUrl === null) {
+            throw InvalidSecuritySchemeException::flowWithoutAuthorizationUrl($kind);
+        }
+
+        if ($token && $flow->tokenUrl === null) {
+            throw InvalidSecuritySchemeException::flowWithoutTokenUrl($kind);
         }
     }
 }

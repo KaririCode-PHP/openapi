@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateParameterException;
+use KaririCode\OpenApi\Exception\InvalidStatusCodeException;
 
 /**
  * What one method on one path does: its id, summary and description, the
@@ -87,7 +89,7 @@ final readonly class Operation
         $counts = array_count_values(array_map(static fn(Parameter $parameter): string => $parameter->key(), $parameters));
         foreach ($parameters as $parameter) {
             if ($counts[$parameter->key()] > 1) {
-                throw DocumentException::duplicateParameter($parameter->name, $parameter->in->value);
+                throw DuplicateParameterException::named($parameter->name, $parameter->in);
             }
         }
     }
@@ -102,7 +104,7 @@ final readonly class Operation
             : $status === 'default' || preg_match('/\A[1-5]XX\z/', $status) === 1;
 
         if (!$valid) {
-            throw DocumentException::invalidStatusCode((string) $status);
+            throw InvalidStatusCodeException::forKey((string) $status);
         }
     }
 }

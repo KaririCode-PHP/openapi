@@ -6,6 +6,7 @@ namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidMethodException;
 
 /**
  * The operations of one path, by method, with an optional summary and
@@ -45,7 +46,7 @@ final readonly class PathItem
     ) {
         foreach (array_keys($operations) as $method) {
             if (OperationMethod::tryFrom($method) === null) {
-                throw DocumentException::invalidMethod($method);
+                throw InvalidMethodException::named($method);
             }
         }
 

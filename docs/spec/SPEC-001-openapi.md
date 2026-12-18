@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/openapi
 
-**Version:** 1.0.0 · **Spec:** KaririCode 4.6.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-12-16
+**Version:** 3.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Date:** 2026-12-18
 
 ## 1. Scope
 
@@ -12,7 +12,7 @@ a description can also be built by hand. Every object checks the rules the
 specification states for it when it is built (ADR-001).
 
 Dependencies: `kariricode/exception` ^2.1.1, for the Configuration family
-base and the OA block (ADR-006), and `kariricode/router` ^5.0, imported only
+base and the OA block (ADR-006), and `kariricode/router` ^6.0, imported only
 under `Integration\Router` (ADR-003).
 
 ## 2. Types
@@ -40,7 +40,8 @@ under `Integration\Router` (ADR-003).
 | `Core\Writer\JsonWriter` | final readonly | the document as JSON, with references and security requirements resolved |
 | `Exception\OaCode` | enum, int-backed | the codes of block 3800–3899 |
 | `Exception\OpenApiException` | interface | the marker every exception implements; `$errorCode` |
-| `Exception\DocumentException`, `SchemaException` | final, Configuration family | the model and the document; PHP types |
+| `Exception\DocumentException`, `SchemaException` | interface | the blocks of the model and the document, and of PHP types |
+| `Exception\EmptyTextException` … `UnsupportedTypeException` | final, Configuration family | one per code, 24 in all (§8) |
 
 ## 3. The model
 
@@ -191,13 +192,19 @@ fraction of floats kept.
 
 Block 3800–3899, prefix OA, registered in kariricode/exception's
 CODE-BLOCKS.md: 3800–3819 the model, 3820–3839 the document, 3840–3859 PHP
-types, 3860–3899 unused. Both exceptions extend the Configuration base of
-kariricode/exception and implement `OpenApiException`; messages name the
-field, the path, the component or the PHP type, quoted (ADR-006).
+types, 3860–3899 unused. Each code has its own final class on the
+Configuration base of kariricode/exception, whose private constructor fixes
+the code, built only by its named constructors, one per rule, which take no
+text (Specification 4.8.1 §8.4, ADR-007). `DocumentException` takes the
+failures of 3800–3828 and `SchemaException` those of 3840–3843; every
+exception implements `OpenApiException`. Messages state the rule and name
+the field, the path, the component or the PHP type, quoted; what varies is
+typed data on the failure (ADR-006, ADR-007; NamedConstructorsTest,
+ExceptionShapeTest).
 
 ## 9. Compatibility
 
-37 types are `@api`; `Text`, `JsonValue`, `Registrations` and
-`HandlerAttributes` are `@internal`. Within 1.x the API, the codes and the
+61 types are `@api`; `Text`, `JsonValue`, `Registrations` and
+`HandlerAttributes` are `@internal`. Within 3.x the API, the codes and the
 JSON a given input produces do not change; messages and performance may
 (ADR-005).

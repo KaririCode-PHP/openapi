@@ -10,6 +10,8 @@ use KaririCode\OpenApi\Core\Model\RequestBody;
 use KaririCode\OpenApi\Core\Model\Response;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
+use KaririCode\OpenApi\Exception\InvalidMediaTypeException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,7 +62,7 @@ final class BodiesTest extends TestCase
     #[DataProvider('notMediaTypes')]
     public function aBrokenMediaTypeIsRefused(string $name): void
     {
-        $this->expectExceptionObject(DocumentException::invalidMediaType($name));
+        $this->expectExceptionObject(InvalidMediaTypeException::named($name));
 
         MediaType::check([$name => new MediaType()]);
     }
@@ -68,7 +70,7 @@ final class BodiesTest extends TestCase
     #[Test]
     public function aRequestBodyChecksItsMediaTypes(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidMediaType('json'));
+        $this->expectExceptionObject(InvalidMediaTypeException::named('json'));
 
         new RequestBody(['application/json' => new MediaType(), 'json' => new MediaType()]);
     }
@@ -76,7 +78,7 @@ final class BodiesTest extends TestCase
     #[Test]
     public function aRequestBodyNeedsContent(): void
     {
-        $this->expectExceptionObject(DocumentException::emptyText('RequestBody', 'content'));
+        $this->expectExceptionObject(EmptyTextException::in('RequestBody', 'content'));
 
         new RequestBody([]);
     }
@@ -95,7 +97,7 @@ final class BodiesTest extends TestCase
     #[Test]
     public function aRequestBodyDescriptionIsNotEmpty(): void
     {
-        $this->expectExceptionObject(DocumentException::emptyText('RequestBody', 'description'));
+        $this->expectExceptionObject(EmptyTextException::in('RequestBody', 'description'));
 
         new RequestBody(['text/plain' => new MediaType()], '');
     }
@@ -126,7 +128,7 @@ final class BodiesTest extends TestCase
             self::assertSame('[OA_3800] Response needs a non-empty header name.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::invalidMediaType('nope'));
+        $this->expectExceptionObject(InvalidMediaTypeException::named('nope'));
 
         new Response('Ok', ['nope' => new MediaType()]);
     }
@@ -140,7 +142,7 @@ final class BodiesTest extends TestCase
         self::assertFalse($header->deprecated);
         self::assertNull($header->description);
 
-        $this->expectExceptionObject(DocumentException::emptyText('Header', 'description'));
+        $this->expectExceptionObject(EmptyTextException::in('Header', 'description'));
 
         new Header(Schema::integer(), '');
     }

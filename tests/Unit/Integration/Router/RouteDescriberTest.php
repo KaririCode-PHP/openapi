@@ -18,8 +18,8 @@ use KaririCode\OpenApi\Core\Model\Server;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Enum\ScalarType;
-use KaririCode\OpenApi\Exception\DocumentException;
-use KaririCode\OpenApi\Exception\SchemaException;
+use KaririCode\OpenApi\Exception\AmbiguousPathException;
+use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Integration\Router\RouteDescriber;
 use KaririCode\OpenApi\Tests\Support\Fixture\Catalog\Item as CatalogItem;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\BookController;
@@ -245,7 +245,7 @@ final class RouteDescriberTest extends TestCase
         $router->get('/books/{id:int}', static fn(): null => null);
         $router->get('/books/{slug:slug}', static fn(): null => null);
 
-        $this->expectExceptionObject(DocumentException::ambiguousPath('/books/{id}', '/books/{slug}'));
+        $this->expectExceptionObject(AmbiguousPathException::between('/books/{id}', '/books/{slug}'));
 
         self::describe($router);
     }
@@ -258,7 +258,7 @@ final class RouteDescriberTest extends TestCase
         $router->get('/catalog/again', #[OA\Response(200, 'Item', CatalogItem::class)] static fn(): null => null);
         $router->get('/orders', #[OA\Response(200, 'Item', OrderItem::class)] static fn(): null => null);
 
-        $this->expectExceptionObject(SchemaException::componentNameTaken('Item', CatalogItem::class, OrderItem::class));
+        $this->expectExceptionObject(ComponentNameTakenException::claimed('Item', CatalogItem::class, OrderItem::class));
 
         self::describe($router);
     }

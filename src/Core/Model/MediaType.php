@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidMediaTypeException;
 
 /**
  * The schema of a body in one media type. A request body or a response
@@ -49,7 +50,7 @@ final readonly class MediaType
     {
         foreach (array_keys($content) as $name) {
             if (preg_match('~\A(?:\*|' . self::NAME . ')/(?:\*|' . self::NAME . ')(?:\s*;[^\r\n]*)?\z~', (string) $name) !== 1) {
-                throw DocumentException::invalidMediaType((string) $name);
+                throw InvalidMediaTypeException::named((string) $name);
             }
         }
     }

@@ -12,6 +12,11 @@ use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateParameterException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
+use KaririCode\OpenApi\Exception\InvalidMethodException;
+use KaririCode\OpenApi\Exception\InvalidParameterException;
+use KaririCode\OpenApi\Exception\InvalidStatusCodeException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -45,7 +50,7 @@ final class OperationTest extends TestCase
     #[Test]
     public function aPathParameterMustBeRequired(): void
     {
-        $this->expectExceptionObject(DocumentException::pathParameterNotRequired('id'));
+        $this->expectExceptionObject(InvalidParameterException::pathParameterNotRequired('id'));
 
         new Parameter('id', ParameterLocation::Path, Schema::integer());
     }
@@ -60,7 +65,7 @@ final class OperationTest extends TestCase
             self::assertSame('[OA_3800] Parameter needs a non-empty name.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::emptyText('Parameter', 'description'));
+        $this->expectExceptionObject(EmptyTextException::in('Parameter', 'description'));
 
         Parameter::query('q', Schema::string(), '');
     }
@@ -105,7 +110,7 @@ final class OperationTest extends TestCase
     #[DataProvider('badStatusKeys')]
     public function aResponseKeyMustBeAStatusARangeOrDefault(int|string $status): void
     {
-        $this->expectExceptionObject(DocumentException::invalidStatusCode((string) $status));
+        $this->expectExceptionObject(InvalidStatusCodeException::forKey((string) $status));
 
         new Operation(responses: [$status => new Response('x')]);
     }
@@ -113,7 +118,7 @@ final class OperationTest extends TestCase
     #[Test]
     public function twoParametersCannotShareALocationAndAName(): void
     {
-        $this->expectExceptionObject(DocumentException::duplicateParameter('page', 'query'));
+        $this->expectExceptionObject(DuplicateParameterException::named('page', ParameterLocation::Query));
 
         new Operation(parameters: [Parameter::query('page', Schema::integer()), Parameter::header('page', Schema::integer()), Parameter::query('page', Schema::string())]);
     }
@@ -130,7 +135,7 @@ final class OperationTest extends TestCase
             }
         }
 
-        $this->expectExceptionObject(DocumentException::emptyText('Operation', 'tag'));
+        $this->expectExceptionObject(EmptyTextException::in('Operation', 'tag'));
 
         new Operation(tags: ['Books', '']);
     }
@@ -151,7 +156,7 @@ final class OperationTest extends TestCase
     #[Test]
     public function aPathItemKeyIsAnOpenApiMethod(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidMethod('GET'));
+        $this->expectExceptionObject(InvalidMethodException::named('GET'));
 
         new PathItem(['GET' => new Operation()]);
     }
@@ -166,7 +171,7 @@ final class OperationTest extends TestCase
             self::assertSame('[OA_3800] PathItem needs a non-empty summary.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::emptyText('PathItem', 'description'));
+        $this->expectExceptionObject(EmptyTextException::in('PathItem', 'description'));
 
         new PathItem(description: '');
     }

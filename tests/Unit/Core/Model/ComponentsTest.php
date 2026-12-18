@@ -7,7 +7,9 @@ namespace KaririCode\OpenApi\Tests\Unit\Core\Model;
 use KaririCode\OpenApi\Core\Model\Components;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Core\Model\SecurityScheme;
+use KaririCode\OpenApi\Exception\ComponentConflictException;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidComponentNameException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -40,7 +42,7 @@ final class ComponentsTest extends TestCase
     #[Test]
     public function aNameHoldsOneSchema(): void
     {
-        $this->expectExceptionObject(DocumentException::componentConflict('schema', 'Book'));
+        $this->expectExceptionObject(ComponentConflictException::schemaDefinedTwice('Book'));
 
         new Components(['Book' => Schema::string()])->withSchema('Book', Schema::integer());
     }
@@ -48,7 +50,7 @@ final class ComponentsTest extends TestCase
     #[Test]
     public function aNameHoldsOneSecurityScheme(): void
     {
-        $this->expectExceptionObject(DocumentException::componentConflict('security scheme', 'auth'));
+        $this->expectExceptionObject(ComponentConflictException::securitySchemeDefinedTwice('auth'));
 
         new Components(securitySchemes: ['auth' => SecurityScheme::bearer()])->withSecurityScheme('auth', SecurityScheme::mutualTls());
     }
@@ -63,7 +65,7 @@ final class ComponentsTest extends TestCase
             self::assertSame('[OA_3801] Component name "Book List" must match ^[a-zA-Z0-9.\-_]+$.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::invalidComponentName('a/b'));
+        $this->expectExceptionObject(InvalidComponentNameException::named('a/b'));
 
         new Components()->withSecurityScheme('a/b', SecurityScheme::bearer());
     }

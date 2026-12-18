@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 OpenAPI 3.1 documents from the routes and the classes an application already has.
 
@@ -28,6 +29,7 @@ built, and the same document is always written as the same JSON.
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
 - [Errors](#errors)
+- [Upgrading from 2.x](#upgrading-from-2x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -62,14 +64,16 @@ built.
   specification lists them and components by name, so a committed
   openapi.json changes only when the API does
   ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
-- **One code per failure.** Every exception carries a code of the OA block,
-  3800–3899, on the Configuration family of kariricode/exception
-  ([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md)).
+- **One class per failure.** Each code of the OA block, 3800–3899, has its
+  own final class on the Configuration family of kariricode/exception,
+  built by named constructors that state one rule each
+  ([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md),
+  [ADR-007](docs/adr/ADR-007-one-class-per-failure.md)).
 
 ## Requirements
 
 PHP ^8.4, `kariricode/exception` ^2.1.1 (the Configuration family base and
-the OA block of codes, which 2.1.1 registers) and `kariricode/router` ^5.0
+the OA block of codes, which 2.1.1 registers) and `kariricode/router` ^6.0
 (the routes `RouteDescriber` reads).
 
 ## Installation
@@ -367,18 +371,18 @@ and every security requirement a security scheme (OA_3827).
 | `src/Core/Generator` | 3 | `SchemaGenerator`, `GeneratedSchema`, `Registrations` |
 | `src/Integration/Router` | 2 | `RouteDescriber`, `HandlerAttributes`: the only code that imports kariricode/router |
 | `src/Core/Writer` | 1 | `JsonWriter` |
-| `src/Exception` | 4 | `OaCode`, `OpenApiException`, `DocumentException`, `SchemaException` |
-| `tests` | 42 | Unit, Integration (a real router, a validated document), Conformance |
+| `src/Exception` | 28 | `OaCode`, `OpenApiException`, the interfaces `DocumentException` and `SchemaException`, and 24 final exceptions, one per code |
+| `tests` | 46 | Unit, Integration (a real router, a validated document), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the
+results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
 ## Ecosystem
 
 ```
-kariricode/router ^5.0       RouteRegistry · RouteEntry · RoutePattern
+kariricode/router ^6.0       RouteRegistry · RouteEntry · RoutePattern
     │ routes() read by
 kariricode/openapi           RouteDescriber ─▶ Document ─▶ JsonWriter ─▶ openapi.json
     │ exceptions on                                               │ read by
@@ -395,62 +399,109 @@ static file on the web server, or a build artifact.
 Codes come from block 3800–3899, which CODE-BLOCKS.md of
 `kariricode/exception` registers for kariricode/openapi under the prefix
 OA. `$e->errorCode` is the `OaCode` case and `getCode()` its integer;
-messages start with `[OA_38xx]` and name the field, the path, the component
-or the PHP type at fault, never a value a request carried (Specification
-E-047). Both exceptions extend the `kariricode/exception` base of the
-Configuration family and implement `OpenApiException`
-([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md)).
+messages start with `[OA_38xx]`, name the rule and the field, the path, the
+component or the PHP type at fault, and never a value a request carried
+(Specification E-047); what varies is typed data on the failure, such as
+`$path`, `$keyword`, `$name` or `$where`. Each code has its own final class
+on the Configuration family base, built only by its named constructors, one
+per rule; `DocumentException` and `SchemaException` are the interfaces of
+their blocks, and every exception implements `OpenApiException`
+([ADR-006](docs/adr/ADR-006-exceptions-and-the-oa-code-block.md),
+[ADR-007](docs/adr/ADR-007-one-class-per-failure.md)). A broken document is
+the application's own configuration: it fails while it is built or
+written, before any request reads it.
 
-| Code | `OaCode` case | Exception (family) | Factory | Meaning |
+| Code | Class | Interface | Family | Named constructors |
 |---|---|---|---|---|
-| OA-3800 | `EmptyText` | `DocumentException` (Configuration) | `emptyText` | a required text, or an optional one that is given, is empty |
-| OA-3801 | `InvalidComponentName` | `DocumentException` (Configuration) | `invalidComponentName` | a component name outside `^[a-zA-Z0-9.\-_]+$` |
-| OA-3802 | `InvalidPath` | `DocumentException` (Configuration) | `invalidPath` | a path without a leading "/", a stray brace, or a parameter named twice |
-| OA-3803 | `InvalidStatusCode` | `DocumentException` (Configuration) | `invalidStatusCode` | a response key that is not 100–599, 1XX–5XX or `default` |
-| OA-3804 | `InvalidMediaType` | `DocumentException` (Configuration) | `invalidMediaType` | a content key that is not type/subtype |
-| OA-3805 | `InvalidParameter` | `DocumentException` (Configuration) | `pathParameterNotRequired` | a path parameter that is not required |
-| OA-3806 | `InvalidSecurityScheme` | `DocumentException` (Configuration) | `invalidSecurityScheme` | an API key in the path, an OAuth 2.0 scheme without a flow, a flow without the URLs it needs |
-| OA-3807 | `InvalidSchema` | `DocumentException` (Configuration) | `invalidSchema` | a schema keyword outside its rule: a negative length, a lower bound past the upper one, an empty enum or composition |
-| OA-3808 | `InvalidJsonValue` | `DocumentException` (Configuration) | `invalidJsonValue` | a default, an example or an enum value that JSON cannot carry |
-| OA-3809 | `InvalidLicense` | `DocumentException` (Configuration) | `invalidLicense` | a license with both an identifier and a URL |
-| OA-3810 | `InvalidMethod` | `DocumentException` (Configuration) | `invalidMethod` | a path item key that is not an OpenAPI method |
-| OA-3820 | `DuplicateOperation` | `DocumentException` (Configuration) | `duplicateOperation` | a second operation for one path and method |
-| OA-3821 | `DuplicateOperationId` | `DocumentException` (Configuration) | `duplicateOperationId` | an operationId used twice |
-| OA-3822 | `AmbiguousPath` | `DocumentException` (Configuration) | `ambiguousPath` | two paths that differ only in parameter names |
-| OA-3823 | `PathParameterMismatch` | `DocumentException` (Configuration) | `pathParameterMismatch` | a template name without a path parameter, or the reverse |
-| OA-3824 | `DuplicateParameter` | `DocumentException` (Configuration) | `duplicateParameter` | two parameters with one location and name |
-| OA-3825 | `ComponentConflict` | `DocumentException` (Configuration) | `componentConflict` | a component or tag name with two definitions |
-| OA-3826 | `UnresolvedReference` | `DocumentException` (Configuration) | `unresolvedReference` | a `$ref` to a schema the components lack, found when written |
-| OA-3827 | `UnknownSecurityScheme` | `DocumentException` (Configuration) | `unknownSecurityScheme` | a security requirement that names no scheme, found when written |
-| OA-3828 | `Unencodable` | `DocumentException` (Configuration) | `unencodable` | text that is not UTF-8, found when written |
-| OA-3840 | `UnknownType` | `SchemaException` (Configuration) | `unknownType` | a type that is neither built in nor a loaded class or enum |
-| OA-3841 | `UnsupportedType` | `SchemaException` (Configuration) | `unsupportedType` | a type JSON cannot carry: a closure, a generator, callable, iterable, object, a pure enum, an intersection, an interface |
-| OA-3842 | `ComponentNameTaken` | `SchemaException` (Configuration) | `componentNameTaken` | two PHP types for one component name |
-| OA-3843 | `ItemsOnNonArray` | `SchemaException` (Configuration) | `itemsOnNonArray` | `#[OA\Property(items:)]` on a property that is not an array |
+| OA_3800 | `EmptyTextException` | `DocumentException` | Configuration | `in()` |
+| OA_3801 | `InvalidComponentNameException` | `DocumentException` | Configuration | `named()` |
+| OA_3802 | `InvalidPathException` | `DocumentException` | Configuration | `notATemplate()`, `parameterNamedTwice()` |
+| OA_3803 | `InvalidStatusCodeException` | `DocumentException` | Configuration | `forKey()` |
+| OA_3804 | `InvalidMediaTypeException` | `DocumentException` | Configuration | `named()` |
+| OA_3805 | `InvalidParameterException` | `DocumentException` | Configuration | `pathParameterNotRequired()` |
+| OA_3806 | `InvalidSecuritySchemeException` | `DocumentException` | Configuration | `apiKeyInPath()`, `withoutFlows()`, `unknownFlow()`, `flowWithoutAuthorizationUrl()`, `flowWithoutTokenUrl()` |
+| OA_3807 | `InvalidSchemaException` | `DocumentException` | Configuration | `requiredNotDefined()`, `emptyEnum()`, `emptyComposition()`, `emptyText()`, `notFinite()`, `multipleOfNotPositive()`, `negative()`, `lowerPastUpper()`, `minimumPastMaximum()` |
+| OA_3808 | `InvalidJsonValueException` | `DocumentException` | Configuration | `inKeyword()` |
+| OA_3809 | `InvalidLicenseException` | `DocumentException` | Configuration | `identifierAndUrl()` |
+| OA_3810 | `InvalidMethodException` | `DocumentException` | Configuration | `named()` |
+| OA_3820 | `DuplicateOperationException` | `DocumentException` | Configuration | `on()` |
+| OA_3821 | `DuplicateOperationIdException` | `DocumentException` | Configuration | `named()` |
+| OA_3822 | `AmbiguousPathException` | `DocumentException` | Configuration | `between()` |
+| OA_3823 | `PathParameterMismatchException` | `DocumentException` | Configuration | `undeclared()`, `notInTemplate()` |
+| OA_3824 | `DuplicateParameterException` | `DocumentException` | Configuration | `named()` |
+| OA_3825 | `ComponentConflictException` | `DocumentException` | Configuration | `schemaDefinedTwice()`, `securitySchemeDefinedTwice()`, `tagDefinedTwice()` |
+| OA_3826 | `UnresolvedReferenceException` | `DocumentException` | Configuration | `named()` |
+| OA_3827 | `UnknownSecuritySchemeException` | `DocumentException` | Configuration | `named()` |
+| OA_3828 | `UnencodableDocumentException` | `DocumentException` | Configuration | `from()` |
+| OA_3840 | `UnknownTypeException` | `SchemaException` | Configuration | `named()` |
+| OA_3841 | `UnsupportedTypeException` | `SchemaException` | Configuration | `forCode()`, `forClosure()`, `forIterable()`, `forObject()`, `forInterface()`, `forPureEnum()`, `forIntersection()` |
+| OA_3842 | `ComponentNameTakenException` | `SchemaException` | Configuration | `claimed()` |
+| OA_3843 | `ItemsOnNonArrayException` | `SchemaException` | Configuration | `onProperty()` |
 
 ```php
 use KaririCode\OpenApi\Core\Model\Info;
+use KaririCode\OpenApi\Exception\EmptyTextException;
 use KaririCode\OpenApi\Exception\OaCode;
-use KaririCode\OpenApi\Exception\OpenApiException;
 
 try {
     new Info('', '1.0.0');
-} catch (OpenApiException $e) {
+} catch (EmptyTextException $e) {
     var_dump($e->errorCode === OaCode::EmptyText);   // true
+    echo $e->object, '.', $e->field, "\n";           // Info.title
     echo $e->getMessage(), "\n";                     // [OA_3800] Info needs a non-empty title.
 }
 ```
 
+## Upgrading from 2.x
+
+3.0.0 gives each failure its own final class (ADR-007). The codes keep
+their values and their family, Configuration; `DocumentException` and
+`SchemaException` are interfaces now, so a `catch` of them keeps working.
+
+| 2.x | 3.0 |
+|---|---|
+| `DocumentException::emptyText($object, $field)` | `EmptyTextException::in($object, $field)` |
+| `DocumentException::invalidComponentName($name)` | `InvalidComponentNameException::named($name)` |
+| `DocumentException::invalidPath($path)` | `InvalidPathException::notATemplate($path)`; a parameter named twice: `parameterNamedTwice($path, $parameter)` |
+| `DocumentException::invalidStatusCode($key)` | `InvalidStatusCodeException::forKey($key)` |
+| `DocumentException::invalidMediaType($mediaType)` | `InvalidMediaTypeException::named($mediaType)` |
+| `DocumentException::pathParameterNotRequired($name)` | `InvalidParameterException::pathParameterNotRequired($name)` |
+| `DocumentException::invalidSecurityScheme($rule)` | `InvalidSecuritySchemeException::apiKeyInPath()`, `withoutFlows()`, `unknownFlow($flow)`, `flowWithoutAuthorizationUrl($flow)`, `flowWithoutTokenUrl($flow)` |
+| `DocumentException::invalidSchema($keyword, $rule)` | the nine rules of `InvalidSchemaException`, such as `negative($keyword)` and `requiredNotDefined($property)` |
+| `DocumentException::invalidJsonValue($where)` | `InvalidJsonValueException::inKeyword($keyword)`, with `enum`, `default` or `examples` |
+| `DocumentException::invalidLicense()` | `InvalidLicenseException::identifierAndUrl()` |
+| `DocumentException::invalidMethod($method)` | `InvalidMethodException::named($method)` |
+| `DocumentException::duplicateOperation($path, $method)` | `DuplicateOperationException::on($path, OperationMethod $method)` |
+| `DocumentException::duplicateOperationId($operationId)` | `DuplicateOperationIdException::named($operationId)` |
+| `DocumentException::ambiguousPath($path, $other)` | `AmbiguousPathException::between($path, $other)` |
+| `DocumentException::pathParameterMismatch($path, $name)` | `PathParameterMismatchException::undeclared($path, $parameter)`, `notInTemplate($path, $parameter)` |
+| `DocumentException::duplicateParameter($name, $location)` | `DuplicateParameterException::named($name, ParameterLocation $location)` |
+| `DocumentException::componentConflict($kind, $name)` | `ComponentConflictException::schemaDefinedTwice($name)`, `securitySchemeDefinedTwice($name)`, `tagDefinedTwice($name)` |
+| `DocumentException::unresolvedReference($name)` | `UnresolvedReferenceException::named($name)` |
+| `DocumentException::unknownSecurityScheme($name)` | `UnknownSecuritySchemeException::named($name)` |
+| `DocumentException::unencodable($previous)` | `UnencodableDocumentException::from($previous)`, with `$jsonError` |
+| `SchemaException::unknownType($type)` | `UnknownTypeException::named($type)` |
+| `SchemaException::unsupportedType($type, $reason)` | `UnsupportedTypeException::forCode()`, `forClosure()`, `forIterable()`, `forObject()`, `forInterface()`, `forPureEnum()`, `forIntersection()`, each with `$where` |
+| `SchemaException::componentNameTaken($name, $taken, $type)` | `ComponentNameTakenException::claimed($name, $owner, $type)` |
+| `SchemaException::itemsOnNonArray($property)` | `ItemsOnNonArrayException::onProperty($property)` |
+
+- A few messages name more than before: the property that `required`
+  names, the key of an unknown OAuth flow, and which side of a path
+  template lacks a parameter. A flow of `authorizationCode` without both
+  URLs reports the missing `authorizationUrl` first.
+- `RouteDescriber` reads kariricode/router 6.0, which the package now
+  requires.
+
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and
 ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record,
 measured on the CI run of the revision, is
-[QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md).
+[QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | OA 3800–3899 |
@@ -460,14 +511,14 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 37 public types tagged `@api` are covered: within 2.x, a release does
+The 61 public types tagged `@api` are covered: within 3.x, a release does
 not remove or rename a type, a public method, a public property, a
 constant, an enum case or an attribute argument, and does not change a
-signature in a way that breaks a caller (KaririCode Specification 4.6
+signature in a way that breaks a caller (KaririCode Specification 4.8
 §32.3). The 4 types tagged `@internal` are implementation: other packages
 do not use them, and they may change in any release. The promise also
 covers the codes of `OaCode` and the JSON a given input produces, so a
-committed openapi.json changes within 2.x only when the routes or the
+committed openapi.json changes within 3.x only when the routes or the
 types do. Message texts and performance are not part of the promise
 ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
 
@@ -477,7 +528,7 @@ The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit
 (`kcode`, [ADR-004](docs/adr/ADR-004-toolchain-through-kcode.md)):
 `devkit.php` pins them, `devkit.lock` locks what they install, and they run
 the configs committed at the root; nothing is in `require-dev`. Install
-kcode 1.8.0 once, on PHP 8.4, then:
+kcode 1.9.0 once, on PHP 8.4, then:
 
 ```bash
 composer install    # the runtime dependencies, from composer.lock
@@ -508,9 +559,10 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/openapi 2.0.0](docs/spec/SPEC-001-openapi.md)
-- [Architecture decision records](docs/adr) (6)
-- [QD-V460-COMPLIANCE: kariricode/openapi](docs/quality/QD-V460-COMPLIANCE.md)
+- [SPEC-001: kariricode/openapi 3.0.0](docs/spec/SPEC-001-openapi.md)
+- [Architecture decision records](docs/adr) (7)
+- [QD-V480-COMPLIANCE: kariricode/openapi](docs/quality/QD-V480-COMPLIANCE.md)
+- [QD-V480-COMPLIANCE: kariricode/openapi](docs/quality/QD-V480-COMPLIANCE.md)
 - [KaririCode\OpenApi — Documentation](docs/README.md)
 
 ## Security

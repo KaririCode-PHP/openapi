@@ -21,7 +21,9 @@ use Override;
  *
  * Every code belongs to the Configuration family of kariricode/exception:
  * the document is written by the application's developers, and a broken
- * one fails when it is built, before any request reads it (ADR-006).
+ * one fails when it is built, before any request reads it (ADR-006). Each
+ * code has its own final class (ADR-007); DocumentException and
+ * SchemaException are the interfaces of their blocks.
  *
  * Preconditions: a code is stable API (registry rule 4). A case is never
  * renumbered and a retired value is never reused.
@@ -39,7 +41,7 @@ use Override;
  *     }
  *
  * References: kariricode/exception ErrorCode and CODE-BLOCKS.md; KaririCode
- * Specification 4.6 §8.4; ADR-006.
+ * Specification 4.8.1 §8.4; ADR-006; ADR-007 (one final class per code).
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *

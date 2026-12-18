@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
 
 /**
  * The body an operation accepts: one schema per media type, whether the
@@ -43,7 +44,7 @@ final readonly class RequestBody
         public bool $required = false,
     ) {
         if ($content === []) {
-            throw DocumentException::emptyText('RequestBody', 'content');
+            throw EmptyTextException::in('RequestBody', 'content');
         }
 
         MediaType::check($content);

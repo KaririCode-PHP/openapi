@@ -26,6 +26,9 @@ use KaririCode\OpenApi\Core\Model\Tag;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\UnencodableDocumentException;
+use KaririCode\OpenApi\Exception\UnknownSecuritySchemeException;
+use KaririCode\OpenApi\Exception\UnresolvedReferenceException;
 use stdClass;
 
 /**
@@ -90,7 +93,7 @@ final readonly class JsonWriter
         try {
             return $this->pretty ? json_encode($tree, self::FLAGS | JSON_PRETTY_PRINT) : json_encode($tree, self::FLAGS);
         } catch (JsonException $e) {
-            throw DocumentException::unencodable($e);
+            throw UnencodableDocumentException::from($e);
         }
     }
 
@@ -102,7 +105,7 @@ final readonly class JsonWriter
         foreach (self::schemasOf($document) as $schema) {
             foreach ($schema->references() as $name) {
                 if (!isset($document->components->schemas[$name])) {
-                    throw DocumentException::unresolvedReference($name);
+                    throw UnresolvedReferenceException::named($name);
                 }
             }
         }
@@ -124,7 +127,7 @@ final readonly class JsonWriter
         foreach (array_merge(...$lists) as $requirement) {
             foreach (array_keys($requirement->schemes) as $name) {
                 if (!isset($document->components->securitySchemes[$name])) {
-                    throw DocumentException::unknownSecurityScheme($name);
+                    throw UnknownSecuritySchemeException::named($name);
                 }
             }
         }
