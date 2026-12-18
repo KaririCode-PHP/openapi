@@ -52,7 +52,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(41, self::types(), 'src/ holds the 41 types of SPEC-001 §2');
+        self::assertCount(65, self::types(), 'src/ holds the 65 types of SPEC-001 §2');
     }
 
     #[Test]
@@ -202,7 +202,8 @@ final class SpecConformanceTest extends TestCase
                     $found[] = $type->getName() . '::$' . $property->getName() . ': static state (§18, §29.2)';
                 }
 
-                if ($property->isPublic() && !$property->isReadOnly()) {
+                // A failure's typed data is public private(set): read by anyone, written by its named constructor (ADR-007).
+                if ($property->isPublic() && !$property->isReadOnly() && !$property->isPrivateSet()) {
                     $found[] = $type->getName() . '::$' . $property->getName() . ': public and writable';
                 }
             }
@@ -244,7 +245,32 @@ final class SpecConformanceTest extends TestCase
             $exceptions[] = $type->getShortName();
         }
 
-        self::assertSame(['DocumentException', 'SchemaException'], $exceptions);
+        self::assertSame([
+            'AmbiguousPathException',
+            'ComponentConflictException',
+            'ComponentNameTakenException',
+            'DuplicateOperationException',
+            'DuplicateOperationIdException',
+            'DuplicateParameterException',
+            'EmptyTextException',
+            'InvalidComponentNameException',
+            'InvalidJsonValueException',
+            'InvalidLicenseException',
+            'InvalidMediaTypeException',
+            'InvalidMethodException',
+            'InvalidParameterException',
+            'InvalidPathException',
+            'InvalidSchemaException',
+            'InvalidSecuritySchemeException',
+            'InvalidStatusCodeException',
+            'ItemsOnNonArrayException',
+            'PathParameterMismatchException',
+            'UnencodableDocumentException',
+            'UnknownSecuritySchemeException',
+            'UnknownTypeException',
+            'UnresolvedReferenceException',
+            'UnsupportedTypeException',
+        ], $exceptions, 'one final class per code (ADR-007)');
     }
 
     #[Test]
@@ -260,7 +286,7 @@ final class SpecConformanceTest extends TestCase
             }
         }
 
-        self::assertSame([], $found, 'a failure is thrown through DocumentException or SchemaException, whose constructors are private');
+        self::assertSame([], $found, 'a failure is thrown through the named constructors of its final class, whose constructor is private (ADR-007)');
     }
 
     #[Test]
@@ -360,7 +386,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = glob(self::ROOT . '/docs/adr/ADR-[0-9][0-9][0-9]-*.md') ?: [];
-        self::assertCount(6, $adrs);
+        self::assertCount(7, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);
@@ -377,14 +403,14 @@ final class SpecConformanceTest extends TestCase
         $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(
-            ['php' => '^8.4', 'kariricode/exception' => '^2.1.1', 'kariricode/router' => '^5.0'],
+            ['php' => '^8.4', 'kariricode/exception' => '^2.1.1', 'kariricode/router' => '^6.0'],
             $composer['require'],
-            'Spec §31: the Configuration family and the OA block of kariricode/exception 2.1.1 (ADR-006), and the routes of kariricode/router 4.2 (ADR-003)',
+            'Spec §31: the Configuration family and the OA block of kariricode/exception 2.1.1 (ADR-006), and the routes of kariricode/router 6.0 (ADR-003)',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'], '§29.3 G4');
-        self::assertSame('4.6.0', $composer['extra']['kariricode']['spec'], 'E-044');
+        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'], 'E-044');
     }
 
     #[Test]

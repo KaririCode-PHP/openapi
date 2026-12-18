@@ -20,6 +20,7 @@ use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Enum\ScalarType;
+use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Exception\DocumentException;
 use KaririCode\OpenApi\Exception\SchemaException;
 use KaririCode\Router\Contract\Router;
@@ -366,7 +367,7 @@ final readonly class RouteDescriber
                 $owner = $origins[$name] ?? $type;
 
                 if ($owner !== $type) {
-                    throw SchemaException::componentNameTaken(name: $name, taken: $owner, type: $type);
+                    throw ComponentNameTakenException::claimed(name: $name, owner: $owner, type: $type);
                 }
 
                 $origins[$name] = $type;

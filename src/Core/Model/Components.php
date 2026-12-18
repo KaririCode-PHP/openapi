@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\OpenApi\Core\Model;
 
+use KaririCode\OpenApi\Exception\ComponentConflictException;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidComponentNameException;
 
 /**
  * The named definitions the rest of the document refers to: schemas,
@@ -48,7 +50,7 @@ final readonly class Components
     ) {
         foreach ([...array_keys($schemas), ...array_keys($securitySchemes)] as $name) {
             if (preg_match(self::NAME, $name) !== 1) {
-                throw DocumentException::invalidComponentName($name);
+                throw InvalidComponentNameException::named($name);
             }
         }
     }
@@ -62,7 +64,7 @@ final readonly class Components
             return new self([...$this->schemas, $name => $schema], $this->securitySchemes);
         }
 
-        return $this->schemas[$name] == $schema ? $this : throw DocumentException::componentConflict('schema', $name);
+        return $this->schemas[$name] == $schema ? $this : throw ComponentConflictException::schemaDefinedTwice($name);
     }
 
     /**
@@ -74,6 +76,6 @@ final readonly class Components
             return new self($this->schemas, [...$this->securitySchemes, $name => $scheme]);
         }
 
-        return $this->securitySchemes[$name] == $scheme ? $this : throw DocumentException::componentConflict('security scheme', $name);
+        return $this->securitySchemes[$name] == $scheme ? $this : throw ComponentConflictException::securitySchemeDefinedTwice($name);
     }
 }

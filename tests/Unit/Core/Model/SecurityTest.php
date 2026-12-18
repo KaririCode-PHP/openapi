@@ -9,6 +9,8 @@ use KaririCode\OpenApi\Core\Model\SecurityRequirement;
 use KaririCode\OpenApi\Core\Model\SecurityScheme;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
+use KaririCode\OpenApi\Exception\InvalidSecuritySchemeException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -39,7 +41,7 @@ final class SecurityTest extends TestCase
     #[Test]
     public function anApiKeyDoesNotTravelInThePath(): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSecurityScheme('an API key travels in a query parameter, a header or a cookie, not in the path.'));
+        $this->expectExceptionObject(InvalidSecuritySchemeException::apiKeyInPath());
 
         SecurityScheme::apiKey('key', ParameterLocation::Path);
     }
@@ -81,17 +83,17 @@ final class SecurityTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<string, OAuthFlow>, string}>
+     * @return iterable<string, array{array<string, OAuthFlow>, InvalidSecuritySchemeException}>
      */
     public static function brokenFlows(): iterable
     {
-        yield 'no flow' => [[], 'an oauth2 scheme needs at least one flow.'];
-        yield 'unknown flow' => [['device' => new OAuthFlow(tokenUrl: 't')], 'an OAuth flow is implicit, password, clientCredentials or authorizationCode.'];
-        yield 'implicit without authorization' => [['implicit' => new OAuthFlow(tokenUrl: 't')], 'the implicit flow needs an authorizationUrl.'];
-        yield 'password without token' => [['password' => new OAuthFlow(authorizationUrl: 'a')], 'the password flow needs a tokenUrl.'];
-        yield 'client credentials without token' => [['clientCredentials' => new OAuthFlow()], 'the clientCredentials flow needs a tokenUrl.'];
-        yield 'code without token' => [['authorizationCode' => new OAuthFlow(authorizationUrl: 'a')], 'the authorizationCode flow needs an authorizationUrl and a tokenUrl.'];
-        yield 'code without authorization' => [['authorizationCode' => new OAuthFlow(tokenUrl: 't')], 'the authorizationCode flow needs an authorizationUrl and a tokenUrl.'];
+        yield 'no flow' => [[], InvalidSecuritySchemeException::withoutFlows()];
+        yield 'unknown flow' => [['device' => new OAuthFlow(tokenUrl: 't')], InvalidSecuritySchemeException::unknownFlow('device')];
+        yield 'implicit without authorization' => [['implicit' => new OAuthFlow(tokenUrl: 't')], InvalidSecuritySchemeException::flowWithoutAuthorizationUrl('implicit')];
+        yield 'password without token' => [['password' => new OAuthFlow(authorizationUrl: 'a')], InvalidSecuritySchemeException::flowWithoutTokenUrl('password')];
+        yield 'client credentials without token' => [['clientCredentials' => new OAuthFlow()], InvalidSecuritySchemeException::flowWithoutTokenUrl('clientCredentials')];
+        yield 'code without token' => [['authorizationCode' => new OAuthFlow(authorizationUrl: 'a')], InvalidSecuritySchemeException::flowWithoutTokenUrl('authorizationCode')];
+        yield 'code without authorization' => [['authorizationCode' => new OAuthFlow(tokenUrl: 't')], InvalidSecuritySchemeException::flowWithoutAuthorizationUrl('authorizationCode')];
     }
 
     /**
@@ -99,9 +101,9 @@ final class SecurityTest extends TestCase
      */
     #[Test]
     #[DataProvider('brokenFlows')]
-    public function aBrokenFlowIsRefused(array $flows, string $rule): void
+    public function aBrokenFlowIsRefused(array $flows, InvalidSecuritySchemeException $expected): void
     {
-        $this->expectExceptionObject(DocumentException::invalidSecurityScheme($rule));
+        $this->expectExceptionObject($expected);
 
         SecurityScheme::oauth2($flows);
     }
@@ -118,7 +120,7 @@ final class SecurityTest extends TestCase
             }
         }
 
-        $this->expectExceptionObject(DocumentException::emptyText('OAuthFlow', 'scope name'));
+        $this->expectExceptionObject(EmptyTextException::in('OAuthFlow', 'scope name'));
 
         new OAuthFlow(tokenUrl: 't', scopes: ['read' => 'Read', '' => 'Nothing']);
     }
@@ -136,7 +138,7 @@ final class SecurityTest extends TestCase
             self::assertSame('[OA_3800] SecurityRequirement needs a non-empty scheme name.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::emptyText('SecurityRequirement', 'scope'));
+        $this->expectExceptionObject(EmptyTextException::in('SecurityRequirement', 'scope'));
 
         new SecurityRequirement(['oauth' => ['read', '']]);
     }

@@ -25,8 +25,10 @@ use KaririCode\OpenApi\Core\Writer\JsonWriter;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Enum\ParameterLocation;
-use KaririCode\OpenApi\Exception\DocumentException;
 use KaririCode\OpenApi\Exception\OaCode;
+use KaririCode\OpenApi\Exception\UnencodableDocumentException;
+use KaririCode\OpenApi\Exception\UnknownSecuritySchemeException;
+use KaririCode\OpenApi\Exception\UnresolvedReferenceException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -180,7 +182,7 @@ final class JsonWriterTest extends TestCase
     #[DataProvider('danglingReferences')]
     public function aReferenceMustNameASchemaOfTheComponents(Document $document): void
     {
-        $this->expectExceptionObject(DocumentException::unresolvedReference('Missing'));
+        $this->expectExceptionObject(UnresolvedReferenceException::named('Missing'));
 
         new JsonWriter()->write($document);
     }
@@ -199,7 +201,7 @@ final class JsonWriterTest extends TestCase
     #[Test]
     public function aRequirementOfTheDocumentMustNameAScheme(): void
     {
-        $this->expectExceptionObject(DocumentException::unknownSecurityScheme('bearer'));
+        $this->expectExceptionObject(UnknownSecuritySchemeException::named('bearer'));
 
         new JsonWriter()->write(self::minimal()->withSecurity(new SecurityRequirement(['bearer' => []])));
     }
@@ -211,7 +213,7 @@ final class JsonWriterTest extends TestCase
             ->withSecurityScheme('key', SecurityScheme::apiKey('k', ParameterLocation::Query))
             ->withOperation('/a', OperationMethod::Get, new Operation(security: [new SecurityRequirement(['key' => []]), new SecurityRequirement(['oauth' => ['read']])]));
 
-        $this->expectExceptionObject(DocumentException::unknownSecurityScheme('oauth'));
+        $this->expectExceptionObject(UnknownSecuritySchemeException::named('oauth'));
 
         new JsonWriter()->write($document);
     }
@@ -222,10 +224,11 @@ final class JsonWriterTest extends TestCase
         try {
             new JsonWriter()->write(new Document(new Info("Caf\xE9", '1')));
             self::fail('Latin-1 text must not be written as JSON');
-        } catch (DocumentException $e) {
+        } catch (UnencodableDocumentException $e) {
             self::assertSame(OaCode::Unencodable, $e->errorCode);
             self::assertInstanceOf(JsonException::class, $e->getPrevious());
-            self::assertStringStartsWith('[OA_3828] The document cannot be written as JSON: Malformed UTF-8', $e->getMessage());
+            self::assertSame(JSON_ERROR_UTF8, $e->jsonError);
+            self::assertSame(JSON_ERROR_UTF8, $e->getPrevious()->getCode());
         }
     }
 

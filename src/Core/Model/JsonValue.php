@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidJsonValueException;
 
 /**
  * Checks that a PHP value has a JSON form before the model keeps it as a
@@ -13,7 +14,8 @@ use KaririCode\OpenApi\Exception\DocumentException;
  * the floats NAN and INF have none, and would otherwise fail only when the
  * document is written, far from the code that put them there.
  *
- * Preconditions: $where names the keyword that holds the value.
+ * Preconditions: $keyword names the JSON Schema keyword that holds the
+ * value: enum, default or examples.
  *
  * Thread-safety: stateless.
  *
@@ -21,9 +23,9 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     JsonValue::check(['a', 1, null], 'Schema keyword default');   // passes
- *     JsonValue::check(NAN, 'Schema keyword default');              // throws OA_3808
- *     JsonValue::checkAll($examples, 'Schema keyword examples');
+ *     JsonValue::check(['a', 1, null], 'default');   // passes
+ *     JsonValue::check(NAN, 'default');              // throws OA_3808
+ *     JsonValue::checkAll($examples, 'examples');
  *
  * References: RFC 8259 §3 (JSON values) and §6 (numbers); ADR-001.
  *
@@ -39,9 +41,9 @@ final readonly class JsonValue
      *
      * @throws DocumentException when the value, or a value inside it, has no JSON form
      */
-    public static function check(mixed $value, string $where): void
+    public static function check(mixed $value, string $keyword): void
     {
-        self::checkAll([$value], $where);
+        self::checkAll([$value], $keyword);
     }
 
     /**
@@ -51,11 +53,11 @@ final readonly class JsonValue
      *
      * @throws DocumentException when a value has no JSON form
      */
-    public static function checkAll(array $values, string $where): void
+    public static function checkAll(array $values, string $keyword): void
     {
-        array_walk_recursive($values, static function (mixed $item) use ($where): void {
+        array_walk_recursive($values, static function (mixed $item) use ($keyword): void {
             if (!self::isScalar($item)) {
-                throw DocumentException::invalidJsonValue($where);
+                throw InvalidJsonValueException::inKeyword($keyword);
             }
         });
     }
@@ -69,13 +71,13 @@ final readonly class JsonValue
      *
      * @throws DocumentException when a value is not a JSON scalar
      */
-    public static function scalars(array $values, string $where): array
+    public static function scalars(array $values, string $keyword): array
     {
         $scalars = [];
 
         foreach ($values as $value) {
             if (!self::isScalar($value)) {
-                throw DocumentException::invalidJsonValue($where);
+                throw InvalidJsonValueException::inKeyword($keyword);
             }
 
             $scalars[] = $value;

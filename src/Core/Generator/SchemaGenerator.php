@@ -13,7 +13,10 @@ use KaririCode\OpenApi\Attribute\Undocumented;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Enum\ScalarType;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\ItemsOnNonArrayException;
 use KaririCode\OpenApi\Exception\SchemaException;
+use KaririCode\OpenApi\Exception\UnknownTypeException;
+use KaririCode\OpenApi\Exception\UnsupportedTypeException;
 use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionParameter;
@@ -97,17 +100,13 @@ final readonly class SchemaGenerator
             return $schema;
         }
 
-        $reason = self::notData($name);
-
-        if ($reason !== null) {
-            throw SchemaException::unsupportedType($where, $reason);
-        }
+        self::checkData($name, $where);
 
         if (class_exists($name) || interface_exists($name)) {
             return $this->byClass(class: new ReflectionClass($name), where: $where, found: $found);
         }
 
-        throw SchemaException::unknownType($name);
+        throw UnknownTypeException::named($name);
     }
 
     /**
@@ -125,7 +124,7 @@ final readonly class SchemaGenerator
         }
 
         if ($class->isInterface()) {
-            throw SchemaException::unsupportedType($where, 'an interface names no properties to read');
+            throw UnsupportedTypeException::forInterface($where);
         }
 
         $component = self::componentAttribute($class)->name ?? $class->getShortName();
@@ -178,7 +177,7 @@ final readonly class SchemaGenerator
         $name = $class->getName();
 
         if (!is_subclass_of($name, BackedEnum::class)) {
-            throw SchemaException::unsupportedType($where, 'a pure enum has no value JSON can carry; give it a backing type');
+            throw UnsupportedTypeException::forPureEnum($where);
         }
 
         $schema = Schema::enum(array_map(static fn(BackedEnum $case): int|string => $case->value, $name::cases()));
@@ -209,7 +208,7 @@ final readonly class SchemaGenerator
         $type = $property->getType();
 
         if (!$type instanceof ReflectionNamedType || $type->getName() !== 'array') {
-            throw SchemaException::itemsOnNonArray(self::where($property));
+            throw ItemsOnNonArrayException::onProperty(self::where($property));
         }
 
         $schema = Schema::array($items instanceof ScalarType ? $items->schema() : $this->byName(name: $items, where: self::where($property), found: $found));
@@ -226,7 +225,7 @@ final readonly class SchemaGenerator
             $type === null => Schema::any(),
             $type instanceof ReflectionNamedType => $this->namedSchema(type: $type, property: $property, found: $found),
             $type instanceof ReflectionUnionType => $this->unionSchema(type: $type, property: $property, found: $found),
-            default => throw SchemaException::unsupportedType(self::where($property), 'an intersection type names no single shape'),
+            default => throw UnsupportedTypeException::forIntersection(self::where($property)),
         };
     }
 
@@ -275,16 +274,31 @@ final readonly class SchemaGenerator
         };
     }
 
-    /** Why a type that PHP accepts is not data JSON can carry, or null when it may be. */
-    private static function notData(string $name): ?string
+    /**
+     * Refuses a type that PHP accepts and JSON cannot carry: code, an
+     * iterable, an object of no named class, a closure.
+     *
+     * @throws UnsupportedTypeException when $name is not data
+     */
+    private static function checkData(string $name, string $where): void
     {
-        return match (true) {
-            in_array(strtolower($name), ['callable', 'void', 'never'], true) => 'it is code, not data',
-            strtolower($name) === 'iterable', is_a($name, \Generator::class, true) => 'an iterable may be a generator, which yields its values once',
-            strtolower($name) === 'object' => 'an object of no named class has no properties to read',
-            is_a($name, Closure::class, true) => 'a closure is code, not data',
-            default => null,
-        };
+        $lower = strtolower($name);
+
+        if (in_array($lower, ['callable', 'void', 'never'], true)) {
+            throw UnsupportedTypeException::forCode($where);
+        }
+
+        if ($lower === 'iterable' || is_a($name, \Generator::class, true)) {
+            throw UnsupportedTypeException::forIterable($where);
+        }
+
+        if ($lower === 'object') {
+            throw UnsupportedTypeException::forObject($where);
+        }
+
+        if (is_a($name, Closure::class, true)) {
+            throw UnsupportedTypeException::forClosure($where);
+        }
     }
 
     /**

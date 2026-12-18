@@ -6,6 +6,46 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-18
+
+Each failure is a final class of its own, built by one named constructor
+per rule, and the package declares KaririCode Specification 4.8.1
+(ADR-007). The README's "Upgrading from 2.x" maps every 2.x named
+constructor to its 3.0 replacement.
+
+### Changed
+
+- **Breaking:** each `OaCode` case has its own final class on the
+  Configuration base of kariricode/exception, whose private constructor
+  fixes the code: 24 classes and 46 named constructors, none of which takes
+  the text of its message (§8.4, E-073, E-074). `DocumentException` and
+  `SchemaException` become the interfaces of their blocks, so a `catch` of
+  them keeps working.
+- **Breaking:** the rules that shared a text are named constructors of
+  their own: a path that is no template and a template that names a
+  parameter twice; a template name without a path parameter and a path
+  parameter without a template name; an OAuth flow without its
+  authorizationUrl and one without its tokenUrl; the nine rules of a schema
+  keyword; the seven PHP types JSON cannot carry.
+- What varies is typed data on the failure (`$object`, `$field`, `$path`,
+  `$parameter`, `$keyword`, `$property`, `$name`, `$flow`, `$where`,
+  `$jsonError`, …); a duplicate operation carries its `OperationMethod`
+  and a duplicate parameter its `ParameterLocation`. A few messages name
+  more than before: the property that `required` names, the key of an
+  unknown OAuth flow.
+- **Breaking:** requires kariricode/router ^6.0, whose routes
+  `RouteDescriber` reads as before; the lock moves to kariricode/router
+  6.0.0 and kariricode/exception 2.2.1.
+- Declares KaririCode Specification 4.8.1; CI installs KaririCode Devkit
+  1.9.0, pinned by its SHA-256.
+
+### Added
+
+- `tests/Conformance/ExceptionShapeTest.php` and `TestNamesTest.php`;
+  `NamedConstructorsTest` checks the code, family, message and data of
+  every named constructor.
+- ADR-007; ADR-006 carries an amendment.
+
 ## [2.0.0] — 2026-12-17
 
 The folders of `src/` follow the project structure of the KaririCode

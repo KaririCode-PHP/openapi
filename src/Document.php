@@ -16,7 +16,13 @@ use KaririCode\OpenApi\Core\Model\Server;
 use KaririCode\OpenApi\Core\Model\Tag;
 use KaririCode\OpenApi\Enum\OperationMethod;
 use KaririCode\OpenApi\Enum\ParameterLocation;
+use KaririCode\OpenApi\Exception\AmbiguousPathException;
+use KaririCode\OpenApi\Exception\ComponentConflictException;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateOperationException;
+use KaririCode\OpenApi\Exception\DuplicateOperationIdException;
+use KaririCode\OpenApi\Exception\InvalidPathException;
+use KaririCode\OpenApi\Exception\PathParameterMismatchException;
 
 /**
  * An OpenAPI 3.1 description of an API: what it is (Info), where it is
@@ -120,7 +126,7 @@ final readonly class Document
         $item = $this->paths[$path] ?? new PathItem();
 
         if (isset($item->operations[$method->value])) {
-            throw DocumentException::duplicateOperation($path, $method->value);
+            throw DuplicateOperationException::on($path, $method);
         }
 
         $paths = [...$this->paths, $path => $item->withOperation($method, $operation)];
@@ -159,7 +165,7 @@ final readonly class Document
             $shape = (string) preg_replace(self::TEMPLATE, '{}', $path);
 
             if (isset($shapes[$shape])) {
-                throw DocumentException::ambiguousPath($shapes[$shape], $path);
+                throw AmbiguousPathException::between($shapes[$shape], $path);
             }
 
             $shapes[$shape] = $path;
@@ -173,7 +179,7 @@ final readonly class Document
         $duplicate = self::firstDuplicate(array_filter($operationIds, static fn(?string $id): bool => $id !== null));
 
         if ($duplicate !== null) {
-            throw DocumentException::duplicateOperationId($duplicate);
+            throw DuplicateOperationIdException::named($duplicate);
         }
     }
 
@@ -187,8 +193,14 @@ final readonly class Document
         preg_match_all(self::TEMPLATE, $path, $matches);
         $names = $matches[1];
 
-        if (preg_match(self::PATH, $path) !== 1 || self::firstDuplicate($names) !== null) {
-            throw DocumentException::invalidPath($path);
+        if (preg_match(self::PATH, $path) !== 1) {
+            throw InvalidPathException::notATemplate($path);
+        }
+
+        $twice = self::firstDuplicate($names);
+
+        if ($twice !== null) {
+            throw InvalidPathException::parameterNamedTwice($path, $twice);
         }
 
         return $names;
@@ -205,10 +217,16 @@ final readonly class Document
             static fn(Parameter $parameter): string => $parameter->name,
             array_filter($operation->parameters, static fn(Parameter $parameter): bool => $parameter->in === ParameterLocation::Path),
         );
-        $mismatch = [...array_diff($names, $declared), ...array_diff($declared, $names)];
+        $undeclared = array_values(array_diff($names, $declared));
 
-        if ($mismatch !== []) {
-            throw DocumentException::pathParameterMismatch($path, $mismatch[0]);
+        if ($undeclared !== []) {
+            throw PathParameterMismatchException::undeclared($path, $undeclared[0]);
+        }
+
+        $unnamed = array_values(array_diff($declared, $names));
+
+        if ($unnamed !== []) {
+            throw PathParameterMismatchException::notInTemplate($path, $unnamed[0]);
         }
     }
 
@@ -235,7 +253,7 @@ final readonly class Document
         $duplicate = self::firstDuplicate(array_map(static fn(Tag $tag): string => $tag->name, $tags));
 
         if ($duplicate !== null) {
-            throw DocumentException::componentConflict('tag', $duplicate);
+            throw ComponentConflictException::tagDefinedTwice($duplicate);
         }
     }
 }

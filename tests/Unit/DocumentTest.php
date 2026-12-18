@@ -16,7 +16,13 @@ use KaririCode\OpenApi\Core\Model\Server;
 use KaririCode\OpenApi\Core\Model\Tag;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\OperationMethod;
+use KaririCode\OpenApi\Exception\AmbiguousPathException;
+use KaririCode\OpenApi\Exception\ComponentConflictException;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateOperationException;
+use KaririCode\OpenApi\Exception\DuplicateOperationIdException;
+use KaririCode\OpenApi\Exception\InvalidPathException;
+use KaririCode\OpenApi\Exception\PathParameterMismatchException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -64,7 +70,7 @@ final class DocumentTest extends TestCase
 
         self::assertSame($document, $document->withTag(new Tag('Books', 'All of them')));
 
-        $this->expectExceptionObject(DocumentException::componentConflict('tag', 'Books'));
+        $this->expectExceptionObject(ComponentConflictException::tagDefinedTwice('Books'));
 
         $document->withTag(new Tag('Books', 'Other'));
     }
@@ -72,7 +78,7 @@ final class DocumentTest extends TestCase
     #[Test]
     public function tagsGivenToTheConstructorAreUnique(): void
     {
-        $this->expectExceptionObject(DocumentException::componentConflict('tag', 'Books'));
+        $this->expectExceptionObject(ComponentConflictException::tagDefinedTwice('Books'));
 
         new Document(new Info('t', '1'), tags: [new Tag('Books'), new Tag('Authors'), new Tag('Books')]);
     }
@@ -82,7 +88,7 @@ final class DocumentTest extends TestCase
     {
         $document = new Document(new Info('t', '1'))->withOperation('/books', OperationMethod::Get, new Operation());
 
-        $this->expectExceptionObject(DocumentException::duplicateOperation('/books', 'get'));
+        $this->expectExceptionObject(DuplicateOperationException::on('/books', OperationMethod::Get));
 
         $document->withOperation('/books', OperationMethod::Get, new Operation());
     }
@@ -99,16 +105,23 @@ final class DocumentTest extends TestCase
         yield 'nested braces' => ['/books/{{id}}'];
         yield 'slash in a name' => ['/books/{a/b}'];
         yield 'empty name' => ['/books/{}'];
-        yield 'a name twice' => ['/books/{id}/copies/{id}'];
     }
 
     #[Test]
     #[DataProvider('brokenPaths')]
     public function aPathIsATemplateThatStartsWithASlash(string $path): void
     {
-        $this->expectExceptionObject(DocumentException::invalidPath($path));
+        $this->expectExceptionObject(InvalidPathException::notATemplate($path));
 
         new Document(new Info('t', '1'), paths: [$path => new PathItem()]);
+    }
+
+    #[Test]
+    public function aTemplateNamesEachParameterOnce(): void
+    {
+        $this->expectExceptionObject(InvalidPathException::parameterNamedTwice('/books/{id}/copies/{id}', 'id'));
+
+        new Document(new Info('t', '1'), paths: ['/books/{id}/copies/{id}' => new PathItem()]);
     }
 
     #[Test]
@@ -117,7 +130,7 @@ final class DocumentTest extends TestCase
         $document = new Document(new Info('t', '1'))
             ->withOperation('/books/{id}', OperationMethod::Get, new Operation(parameters: [Parameter::path('id', Schema::integer())]));
 
-        $this->expectExceptionObject(DocumentException::ambiguousPath('/books/{id}', '/books/{slug}'));
+        $this->expectExceptionObject(AmbiguousPathException::between('/books/{id}', '/books/{slug}'));
 
         $document->withOperation('/books/{slug}', OperationMethod::Delete, new Operation(parameters: [Parameter::path('slug', Schema::string())]));
     }
@@ -125,7 +138,7 @@ final class DocumentTest extends TestCase
     #[Test]
     public function everyTemplateNameNeedsAPathParameter(): void
     {
-        $this->expectExceptionObject(DocumentException::pathParameterMismatch('/books/{id}/copies/{copy}', 'copy'));
+        $this->expectExceptionObject(PathParameterMismatchException::undeclared('/books/{id}/copies/{copy}', 'copy'));
 
         new Document(new Info('t', '1'))->withOperation(
             '/books/{id}/copies/{copy}',
@@ -137,7 +150,7 @@ final class DocumentTest extends TestCase
     #[Test]
     public function everyPathParameterNeedsATemplateName(): void
     {
-        $this->expectExceptionObject(DocumentException::pathParameterMismatch('/books/{id}', 'isbn'));
+        $this->expectExceptionObject(PathParameterMismatchException::notInTemplate('/books/{id}', 'isbn'));
 
         new Document(new Info('t', '1'))->withOperation(
             '/books/{id}',
@@ -164,7 +177,7 @@ final class DocumentTest extends TestCase
 
         self::assertCount(2, $document->paths);
 
-        $this->expectExceptionObject(DocumentException::duplicateOperationId('list'));
+        $this->expectExceptionObject(DuplicateOperationIdException::named('list'));
 
         $document->withOperation('/authors', OperationMethod::Get, new Operation(operationId: 'list'));
     }
@@ -174,7 +187,7 @@ final class DocumentTest extends TestCase
     {
         $document = new Document(new Info('t', '1'))->withOperation('/a', OperationMethod::Get, new Operation(operationId: '42'));
 
-        $this->expectExceptionObject(DocumentException::duplicateOperationId('42'));
+        $this->expectExceptionObject(DuplicateOperationIdException::named('42'));
 
         $document->withOperation('/b', OperationMethod::Get, new Operation(operationId: '42'));
     }
@@ -191,7 +204,7 @@ final class DocumentTest extends TestCase
             self::assertSame('[OA_3825] Schema "Book" is defined twice; a name holds one definition.', $e->getMessage());
         }
 
-        $this->expectExceptionObject(DocumentException::componentConflict('security scheme', 'key'));
+        $this->expectExceptionObject(ComponentConflictException::securitySchemeDefinedTwice('key'));
 
         $document->withSecurityScheme('key', SecurityScheme::bearer())->withSecurityScheme('key', SecurityScheme::http('basic'));
     }

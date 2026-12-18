@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidComponentNameException;
+use KaririCode\OpenApi\Exception\InvalidSchemaException;
 
 /**
  * A JSON Schema 2020-12 schema, the dialect OpenAPI 3.1 uses for the shape
@@ -141,7 +143,7 @@ final readonly class Schema
 
         foreach ($required as $name) {
             if (!isset($properties[$name])) {
-                throw DocumentException::invalidSchema('required', 'names a property that properties does not define.');
+                throw InvalidSchemaException::requiredNotDefined($name);
             }
 
             $schema = $schema->withProperty(name: $name, schema: $properties[$name], required: true);
@@ -159,7 +161,7 @@ final readonly class Schema
     public static function ref(string $component): self
     {
         if (preg_match(self::COMPONENT_NAME, $component) !== 1) {
-            throw DocumentException::invalidComponentName($component);
+            throw InvalidComponentNameException::named($component);
         }
 
         return new self(['$ref' => self::COMPONENTS . $component]);
@@ -176,10 +178,10 @@ final readonly class Schema
      */
     public static function enum(array $values): self
     {
-        $scalars = JsonValue::scalars($values, 'Schema keyword enum');
+        $scalars = JsonValue::scalars($values, 'enum');
 
         if ($scalars === []) {
-            throw DocumentException::invalidSchema('enum', 'needs at least one value.');
+            throw InvalidSchemaException::emptyEnum();
         }
 
         $type = self::typeOf($scalars);
@@ -264,7 +266,7 @@ final readonly class Schema
      */
     public function withDefault(mixed $value): self
     {
-        JsonValue::check($value, 'Schema keyword default');
+        JsonValue::check($value, 'default');
         $keywords = $this->keywords;
         $keywords['default'] = $value;
 
@@ -277,7 +279,7 @@ final readonly class Schema
     public function withExamples(mixed $example, mixed ...$more): self
     {
         $examples = [$example, ...array_values($more)];
-        JsonValue::checkAll($examples, 'Schema keyword examples');
+        JsonValue::checkAll($examples, 'examples');
         $keywords = $this->keywords;
         $keywords['examples'] = $examples;
 
@@ -392,7 +394,7 @@ final readonly class Schema
     public function withMultipleOf(int|float $value): self
     {
         if (self::finite($value, 'multipleOf') <= 0) {
-            throw DocumentException::invalidSchema('multipleOf', 'must be above 0.');
+            throw InvalidSchemaException::multipleOfNotPositive();
         }
 
         $keywords = $this->keywords;
@@ -530,7 +532,7 @@ final readonly class Schema
         $schemas = array_values($schemas);
 
         if ($schemas === []) {
-            throw DocumentException::invalidSchema($keyword, 'needs at least one schema.');
+            throw InvalidSchemaException::emptyComposition($keyword);
         }
 
         return $schemas;
@@ -544,7 +546,7 @@ final readonly class Schema
     private static function text(string $value, string $keyword): string
     {
         if ($value === '') {
-            throw DocumentException::invalidSchema($keyword, 'needs a non-empty text.');
+            throw InvalidSchemaException::emptyText($keyword);
         }
 
         return $value;
@@ -556,7 +558,7 @@ final readonly class Schema
     private static function finite(int|float $value, string $keyword): int|float
     {
         if (is_float($value) && !is_finite($value)) {
-            throw DocumentException::invalidSchema($keyword, 'must be a finite number.');
+            throw InvalidSchemaException::notFinite($keyword);
         }
 
         return $value;
@@ -570,11 +572,11 @@ final readonly class Schema
     private static function range(string $keyword, int $min, ?int $max): array
     {
         if ($min < 0) {
-            throw DocumentException::invalidSchema($keyword, 'must be 0 or more.');
+            throw InvalidSchemaException::negative($keyword);
         }
 
         if ($max !== null && $max < $min) {
-            throw DocumentException::invalidSchema($keyword, 'must not pass the upper bound.');
+            throw InvalidSchemaException::lowerPastUpper($keyword);
         }
 
         return [$min, $max];
@@ -622,7 +624,7 @@ final readonly class Schema
         $exclusive = isset($keywords['exclusiveMinimum']) || isset($keywords['exclusiveMaximum']);
 
         if ($lower !== null && $upper !== null && ($lower <=> $upper) >= ($exclusive ? 0 : 1)) {
-            throw DocumentException::invalidSchema('minimum', 'must not pass the maximum.');
+            throw InvalidSchemaException::minimumPastMaximum();
         }
 
         return new self($keywords);

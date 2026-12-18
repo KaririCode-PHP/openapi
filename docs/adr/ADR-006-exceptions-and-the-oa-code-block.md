@@ -51,3 +51,12 @@ fails while it is built, before any request reads it.
 - kariricode/exception CODE-BLOCKS.md and ADR-002 (the registry).
 - kariricode/graphql SchemaException (the same family for a schema that
   fails while it is built).
+
+## Amendment — 3.0.0 (2026-12-18)
+
+ADR-007 gives each code its own final class: the two exceptions of this
+record become 24 final classes on the same Configuration base, and
+`DocumentException` and `SchemaException` the interfaces of their blocks,
+so a `catch` of them keeps working. One exception per failure, rejected
+above, is what KaririCode Specification 4.8.1 §8.4 asks for. The block, its
+layout and the family stay as this record decided.

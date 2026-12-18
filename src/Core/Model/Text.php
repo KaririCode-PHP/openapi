@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\EmptyTextException;
 
 /**
  * The one rule the objects of the model share for their texts: a field
@@ -39,7 +40,7 @@ final readonly class Text
     public static function required(string $value, string $object, string $field): void
     {
         if ($value === '') {
-            throw DocumentException::emptyText($object, $field);
+            throw EmptyTextException::in($object, $field);
         }
     }
 
@@ -49,7 +50,7 @@ final readonly class Text
     public static function optional(?string $value, string $object, string $field): void
     {
         if ($value === '') {
-            throw DocumentException::emptyText($object, $field);
+            throw EmptyTextException::in($object, $field);
         }
     }
 }

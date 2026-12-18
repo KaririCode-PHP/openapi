@@ -12,10 +12,10 @@ use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
 use KaririCode\OpenApi\Core\Model\Info;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Document;
-use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\ComponentConflictException;
+use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Exception\OaCode;
 use KaririCode\OpenApi\Exception\OpenApiException;
-use KaririCode\OpenApi\Exception\SchemaException;
 use KaririCode\OpenApi\Tests\Support\Fixture\Author;
 use KaririCode\OpenApi\Tests\Support\Fixture\Book;
 use KaririCode\OpenApi\Tests\Support\Fixture\BookStatus;
@@ -229,7 +229,7 @@ final class SchemaGeneratorTest extends TestCase
     {
         $document = new Document(new Info('t', '1'))->withSchema('Author', Schema::string());
 
-        $this->expectExceptionObject(DocumentException::componentConflict('schema', 'Author'));
+        $this->expectExceptionObject(ComponentConflictException::schemaDefinedTwice('Author'));
 
         new SchemaGenerator()->generate(Author::class)->into($document);
     }
@@ -254,7 +254,7 @@ final class SchemaGeneratorTest extends TestCase
         self::assertEquals(['Book' => Schema::object()], $found->components());
         self::assertSame(['Book' => Book::class], $found->origins());
 
-        $this->expectException(SchemaException::class);
+        $this->expectExceptionObject(ComponentNameTakenException::claimed('Book', Book::class, Author::class));
 
         $found->claim('Book', Author::class);
     }

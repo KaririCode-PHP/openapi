@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidLicenseException;
 
 /**
  * The license the API is offered under: a name, and either an SPDX
@@ -44,7 +45,7 @@ final readonly class License
         Text::optional(value: $url, object: 'License', field: 'url');
 
         if ($identifier !== null && $url !== null) {
-            throw DocumentException::invalidLicense();
+            throw InvalidLicenseException::identifierAndUrl();
         }
     }
 }

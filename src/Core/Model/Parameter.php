@@ -6,6 +6,7 @@ namespace KaririCode\OpenApi\Core\Model;
 
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\InvalidParameterException;
 
 /**
  * A value an operation reads from the request outside its body: a
@@ -48,7 +49,7 @@ final readonly class Parameter
         Text::optional(value: $description, object: 'Parameter', field: 'description');
 
         if ($in === ParameterLocation::Path && !$required) {
-            throw DocumentException::pathParameterNotRequired($name);
+            throw InvalidParameterException::pathParameterNotRequired($name);
         }
     }
 
