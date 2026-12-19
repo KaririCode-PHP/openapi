@@ -57,7 +57,13 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.8.1"
+            "spec": "4.8.1",
+            "recipe": {
+                "files": {
+                    "recipe/openapi.php": "config/packages/openapi.php",
+                    "recipe/OpenApiExportCommand.php": "src/Console/OpenApiExportCommand.php"
+                }
+            }
         },
         "branch-alias": {
             "dev-main": "3.x-dev"

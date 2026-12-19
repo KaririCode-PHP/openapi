@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-18
+
+### Added
+
+- A recipe for `kcli add openapi`: `src/Console/OpenApiExportCommand.php`
+  and `config/packages/openapi.php`. In an application that `kcli new`
+  created, `php bin/console openapi:export` writes `public/openapi.json`
+  from `config/routes.php` (`--output=-` prints it). The command belongs to
+  the application, which edits the title, version, servers and security
+  schemes in its `document()`; the package keeps its runtime dependencies.
+
 ## [3.0.0] — 2026-12-18
 
 Each failure is a final class of its own, built by one named constructor
@@ -116,7 +127,9 @@ rewritten for KaririCode Specification 4.6.0 and OpenAPI 3.1.2.
 - ADR-001 to ADR-006, SPEC-001, the documentation index, the quality record
   QD-V460-COMPLIANCE, SECURITY.md with the threat model and the ASVS map.
 
-[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.0.0...v3.1.0
+[3.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/KaririCode-PHP/openapi/releases/tag/v1.0.1
 [1.0.0]: https://github.com/KaririCode-PHP/openapi/releases/tag/v1.0.0
