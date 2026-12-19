@@ -5,6 +5,10 @@ All notable changes to this package are documented here. The format follows
 follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+
+- Narrow the export recipe's console output option before using it, so the
+  generated application passes Psalm at level 1 without a suppression.
 
 ## [3.1.1] — 2026-12-19
 
