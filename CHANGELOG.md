@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.1] — 2026-12-19
+
+### Fixed
+
+- The export command that `kcli add openapi` writes passes the style check
+  of `kcode quality`: no blank line between its two properties.
+
 ## [3.1.0] — 2026-12-18
 
 ### Added
@@ -127,7 +134,8 @@ rewritten for KaririCode Specification 4.6.0 and OpenAPI 3.1.2.
 - ADR-001 to ADR-006, SPEC-001, the documentation index, the quality record
   QD-V460-COMPLIANCE, SECURITY.md with the threat model and the ASVS map.
 
-[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v1.0.1...v2.0.0

@@ -32,7 +32,6 @@ use KaririCode\Router\Core\RouteRegistry;
 final class OpenApiExportCommand implements Command
 {
     public private(set) string $name = 'openapi:export';
-
     public private(set) string $description = 'Write the OpenAPI document of the routes, to public/openapi.json by default';
 
     #[\Override]
