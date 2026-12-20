@@ -31,8 +31,23 @@ use KaririCode\Router\Core\RouteRegistry;
 #[AsCommand(name: 'openapi:export', description: 'Write the OpenAPI document of the routes, to public/openapi.json by default')]
 final class OpenApiExportCommand implements Command
 {
+    private const string DEFAULT_OUTPUT = 'public/openapi.json';
+
     public private(set) string $name = 'openapi:export';
     public private(set) string $description = 'Write the OpenAPI document of the routes, to public/openapi.json by default';
+
+    private ?string $outputRoot = null;
+    private ?RouteRegistry $routes = null;
+
+    /** Export an explicitly supplied registry to another root without changing normal console wiring. */
+    public static function forRoutes(RouteRegistry $routes, string $outputRoot): self
+    {
+        $command = new self();
+        $command->routes = $routes;
+        $command->outputRoot = $outputRoot;
+
+        return $command;
+    }
 
     #[\Override]
     public function configure(InputDefinition $definition): void
@@ -40,27 +55,27 @@ final class OpenApiExportCommand implements Command
         $definition->addOption(new OptionDescriptor(
             name: 'output',
             description: 'The file to write, from the application root; - writes to the standard output',
-            default: 'public/openapi.json',
+            default: self::DEFAULT_OUTPUT,
         ));
     }
 
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        $root = \dirname(__DIR__, 2);
+        $root = $this->outputRoot ?? \dirname(__DIR__, 2);
 
         /** @var RouteRegistry $routes */
-        $routes = require $root . '/config/routes.php';
+        $routes = $this->routes ?? require \dirname(__DIR__, 2) . '/config/routes.php';
 
         try {
             $json = new JsonWriter()->write(new RouteDescriber()->describe($routes, self::document()));
         } catch (OpenApiException $error) {
-            $output->writeln('<e>✗ ' . AnsiFormatter::escape($error->getMessage()) . '</e>');
+            $output->errorOutput->writeln('<e>✗ ' . AnsiFormatter::escape($error->getMessage()) . '</e>');
 
             return ExitCode::DataError;
         }
 
-        $target = self::outputTarget($input->getOption('output', 'public/openapi.json'));
+        $target = self::outputTarget($input->getOption('output', self::DEFAULT_OUTPUT));
         if ($target === '-') {
             $output->writeln(AnsiFormatter::escape($json));
 
@@ -89,7 +104,7 @@ final class OpenApiExportCommand implements Command
 
     private static function outputTarget(mixed $value): string
     {
-        return is_string($value) && $value !== '' ? $value : 'public/openapi.json';
+        return is_string($value) && $value !== '' ? $value : self::DEFAULT_OUTPUT;
     }
 
     /** The API as a whole: its title and version, and its servers and security schemes. */
