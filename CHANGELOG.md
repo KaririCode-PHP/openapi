@@ -12,6 +12,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Report invalid OpenAPI metadata on the console error stream instead of
+  mixing diagnostics with document output. The recipe tests exercise invalid
+  operation IDs and replacement of a document at the default destination.
+
 - The generated OpenAPI export command exits with failure instead of
   reporting success when it cannot create the output directory or write the
   complete document.
