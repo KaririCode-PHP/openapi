@@ -55,6 +55,43 @@ final class OpenApiExportTest extends TestCase
         }
     }
 
+    #[Test]
+    public function reportsFailureWhenTheDestinationIsADirectory(): void
+    {
+        $target = 'tests/.openapi-blocked-' . bin2hex(random_bytes(8));
+        $path = \dirname(__DIR__) . '/' . $target;
+        self::assertTrue(mkdir($path));
+
+        try {
+            $message = self::export($target, expectedStatus: 1);
+            self::assertStringContainsString('Could not write the OpenAPI document', $message);
+            self::assertStringContainsString($target, $message);
+            self::assertStringNotContainsString('wrote', $message);
+            self::assertDirectoryExists($path);
+        } finally {
+            rmdir($path);
+        }
+    }
+
+    #[Test]
+    public function reportsFailureWhenAnOutputDirectoryCannotBeCreated(): void
+    {
+        $relative = 'tests/.openapi-blocked-' . bin2hex(random_bytes(8));
+        $path = \dirname(__DIR__) . '/' . $relative;
+        self::assertSame(4, file_put_contents($path, 'keep'));
+
+        try {
+            $target = $relative . '/nested/openapi.json';
+            $message = self::export($target, expectedStatus: 1);
+            self::assertStringContainsString('Could not create the OpenAPI output directory', $message);
+            self::assertStringContainsString($target, $message);
+            self::assertStringNotContainsString('wrote', $message);
+            self::assertSame('keep', file_get_contents($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
     /** @return iterable<string, array{bool}> */
     public static function outputPaths(): iterable
     {
@@ -65,7 +102,7 @@ final class OpenApiExportTest extends TestCase
         }
     }
 
-    private static function export(string $target): string
+    private static function export(string $target, int $expectedStatus = 0): string
     {
         /** @var array{container: Container, commands: list<string>} $services */
         $services = require \dirname(__DIR__) . '/config/container.php';
@@ -78,7 +115,7 @@ final class OpenApiExportTest extends TestCase
         $output = new BufferedOutput();
 
         $status = $application->dispatch(new ArgvInput(['openapi:export', '--output=' . $target]), $output);
-        self::assertSame(0, $status, $output->buffer);
+        self::assertSame($expectedStatus, $status, $output->buffer);
 
         return $output->buffer;
     }

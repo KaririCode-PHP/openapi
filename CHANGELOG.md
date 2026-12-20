@@ -12,6 +12,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The generated OpenAPI export command exits with failure instead of
+  reporting success when it cannot create the output directory or write the
+  complete document.
+
 - Narrow the export recipe's console output option before using it, so the
   generated application passes Psalm at level 1 without a suppression.
 
