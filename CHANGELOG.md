@@ -5,6 +5,11 @@ All notable changes to this package are documented here. The format follows
 follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+
+- The OpenAPI recipe installs a PHPUnit contract test for stdout and file
+  export in the generated application.
+
 ### Fixed
 
 - Narrow the export recipe's console output option before using it, so the

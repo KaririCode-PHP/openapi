@@ -61,7 +61,8 @@
             "recipe": {
                 "files": {
                     "recipe/openapi.php": "config/packages/openapi.php",
-                    "recipe/OpenApiExportCommand.php": "src/Console/OpenApiExportCommand.php"
+                    "recipe/OpenApiExportCommand.php": "src/Console/OpenApiExportCommand.php",
+                    "recipe/OpenApiExportTest.php": "tests/OpenApiExportTest.php"
                 }
             }
         },
