@@ -68,11 +68,20 @@ final class OpenApiExportCommand implements Command
         }
 
         $path = str_starts_with($target, '/') ? $target : $root . '/' . $target;
-        if (! is_dir(\dirname($path))) {
-            mkdir(\dirname($path), 0o775, true);
+        $directory = \dirname($path);
+        if (! is_dir($directory) && ! @mkdir($directory, 0o775, true) && ! is_dir($directory)) {
+            $output->errorOutput->writeln('<e>Could not create the OpenAPI output directory for ' . AnsiFormatter::escape($target) . '</e>');
+
+            return ExitCode::Failure;
         }
 
-        file_put_contents($path, $json . "\n");
+        $contents = $json . "\n";
+        if (@file_put_contents($path, $contents) !== \strlen($contents)) {
+            $output->errorOutput->writeln('<e>Could not write the OpenAPI document to ' . AnsiFormatter::escape($target) . '</e>');
+
+            return ExitCode::Failure;
+        }
+
         $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape($target));
 
         return ExitCode::Success;

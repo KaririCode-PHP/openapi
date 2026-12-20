@@ -336,11 +336,13 @@ what it refers to: every `$ref` names a schema of the components (OA_3826)
 and every security requirement a security scheme (OA_3827).
 
 In an application that `kcli new` created, `kcli add openapi` writes
-`src/Console/OpenApiExportCommand.php` and `config/packages/openapi.php`.
+`src/Console/OpenApiExportCommand.php`, `config/packages/openapi.php` and
+`tests/OpenApiExportTest.php`. The test runs the registered command in-process
+and checks that stdout and file export produce the same document.
 `php bin/console openapi:export` then writes `public/openapi.json` from the
 routes of `config/routes.php`, and `--output=-` prints it. The command
 belongs to the application: its `document()` holds the title, version,
-servers and security schemes, and `kcli remove openapi` takes both files
+servers and security schemes, and `kcli remove openapi` takes the recipe files
 back out while they are unchanged.
 
 ## Limits
