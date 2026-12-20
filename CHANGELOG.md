@@ -12,6 +12,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Keep the generated duplicate-operation regression readable by the pinned
+  Semgrep PHP parser, while retaining the attributed closure and assertions.
+
 - Report invalid OpenAPI metadata on the console error stream instead of
   mixing diagnostics with document output. The recipe tests exercise invalid
   operation IDs and replacement of a document at the default destination.
