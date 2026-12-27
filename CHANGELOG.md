@@ -5,6 +5,14 @@ All notable changes to this package are documented here. The format follows
 follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Adopt signed KaririCode DevKit 1.14.0 and its first-party cognitive complexity rule
+  (Specification 4.10.1, §13, E-099), replacing the abandoned dependency without
+  changing the remaining locked tools or existing quality thresholds. No runtime
+  changes.
+
 ### Added
 
 - The OpenAPI recipe installs a PHPUnit contract test for stdout and file

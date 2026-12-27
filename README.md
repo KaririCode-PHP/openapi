@@ -538,7 +538,7 @@ The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit
 (`kcode`, [ADR-004](docs/adr/ADR-004-toolchain-through-kcode.md)):
 `devkit.php` pins them, `devkit.lock` locks what they install, and they run
 the configs committed at the root; nothing is in `require-dev`. Install
-kcode 1.9.0 once, on PHP 8.4, then:
+kcode 1.14.0 once, on PHP 8.4, then:
 
 ```bash
 composer install    # the runtime dependencies, from composer.lock
