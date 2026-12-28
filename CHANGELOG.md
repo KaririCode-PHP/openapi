@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-28
+
 ### Security
 
 - `RouteDescriber` leaves out a route whose handler names no loaded class or
@@ -15,11 +17,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - `composer security` also runs the new `fail-closed` test group.
-- Adopt signed KaririCode DevKit 1.14.0 and its first-party cognitive complexity rule
+- Adopt signed KaririCode DevKit 1.15.0 and its first-party cognitive complexity rule
   (Specification 4.10.1, §13, E-099), replacing the abandoned dependency without
   changing the remaining locked tools or existing quality thresholds. No runtime
   changes.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
@@ -192,7 +203,12 @@ rewritten for KaririCode Specification 4.6.0 and OpenAPI 3.1.2.
 - ADR-001 to ADR-006, SPEC-001, the documentation index, the quality record
   QD-V460-COMPLIANCE, SECURITY.md with the threat model and the ASVS map.
 
-[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.5...v3.2.0
+[3.1.5]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.4...v3.1.5
+[3.1.4]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.3...v3.1.4
+[3.1.3]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.2...v3.1.3
+[3.1.2]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...v3.0.0

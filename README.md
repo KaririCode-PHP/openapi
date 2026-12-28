@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 OpenAPI 3.1 documents from the routes and the classes an application already has.
 
@@ -108,7 +108,7 @@ which this package does not do. The routes themselves belong to
 ## Requirements
 
 - PHP ^8.4
-- `kariricode/exception` ^2.1.1 and `kariricode/router` ^6.0, which Composer
+- `kariricode/exception` ^3.0 and `kariricode/router` ^6.0, which Composer
   installs; only the route describer reads the router
 
 ## Installation
@@ -443,7 +443,7 @@ back out while they are unchanged.
 | `tests` | 46 | Unit, Integration (a real router, a validated document), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the
+results: [QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
@@ -454,7 +454,7 @@ kariricode/router ^6.0       RouteRegistry · RouteEntry · RoutePattern
     │ routes() read by
 kariricode/openapi           RouteDescriber ─▶ Document ─▶ JsonWriter ─▶ openapi.json
     │ exceptions on                                               │ read by
-kariricode/exception ^2.1.1  Configuration family · OA 3800–3899   Swagger UI · Redoc · client generators
+kariricode/exception ^3.0  Configuration family · OA 3800–3899   Swagger UI · Redoc · client generators
 ```
 
 The router depends on nothing here: only `Integration\Router` reads it, and
@@ -562,11 +562,11 @@ their values and their family, Configuration; `DocumentException` and
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | OA 3800–3899 |
@@ -628,6 +628,7 @@ documentation, its links and their anchors.
 
 - [SPEC-001: kariricode/openapi 3.x](docs/spec/SPEC-001-openapi.md)
 - [Architecture decision records](docs/adr) (8)
+- [QD-V4110-COMPLIANCE: kariricode/openapi 3.2.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/openapi](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/openapi](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\OpenApi — Documentation](docs/README.md)

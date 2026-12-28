@@ -1,6 +1,6 @@
 # SPEC-001 — kariricode/openapi
 
-**Version:** 3.x · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 3.x · **Spec:** KaririCode 4.11.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Date:** 2026-12-18
 
 ## 1. Scope
@@ -11,7 +11,7 @@ from PHP types, the rest of each operation from attributes on its handler;
 a description can also be built by hand. Every object checks the rules the
 specification states for it when it is built (ADR-001).
 
-Dependencies: `kariricode/exception` ^2.1.1, for the Configuration family
+Dependencies: `kariricode/exception` ^3.0, for the Configuration family
 base and the OA block (ADR-006), and `kariricode/router` ^6.0, imported only
 under `Integration\Router` (ADR-003).
 
