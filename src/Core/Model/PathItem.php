@@ -23,8 +23,16 @@ use KaririCode\OpenApi\Exception\InvalidMethodException;
  *
  * Example:
  *
- *     new PathItem(['get' => $show, 'delete' => $remove], summary: 'One book');
- *     $item->withOperation(OperationMethod::Put, $replace);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\PathItem;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ *
+ * $item = new PathItem(['get' => new Operation(summary: 'One book')], summary: 'One book');
+ * $item = $item->withOperation(OperationMethod::Delete, new Operation(summary: 'Remove a book'));
+ *
+ * assert(array_keys($item->operations) === ['get', 'delete']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Path Item Object; ADR-001.
  *

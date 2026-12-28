@@ -30,7 +30,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new SchemaGenerator())->generate(Closure::class);   // UnsupportedTypeException OA_3841
+ * ```php
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ * use KaririCode\OpenApi\Exception\UnsupportedTypeException;
+ *
+ * try {
+ *     new SchemaGenerator()->generate(Closure::class);
+ * } catch (UnsupportedTypeException $refused) {
+ *     assert($refused->errorCode === OaCode::UnsupportedType);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: JSON Schema 2020-12 (validation vocabulary); ADR-002;
  * KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

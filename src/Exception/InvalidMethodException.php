@@ -29,7 +29,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new PathItem(['GET' => $operation]);   // InvalidMethodException OA_3810
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\PathItem;
+ * use KaririCode\OpenApi\Exception\InvalidMethodException;
+ *
+ * try {
+ *     new PathItem(['GET' => new Operation()]);   // the keys are lowercase
+ * } catch (InvalidMethodException $refused) {
+ *     assert($refused->method === 'GET');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Path Item Object; KaririCode
  * Specification 4.8.1 §8.4; ADR-006, ADR-007.

@@ -22,9 +22,28 @@ use KaririCode\OpenApi\Enum\ScalarType;
  *
  * Example:
  *
- *     #[OA\Response(200, 'The book', Book::class)]
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\ScalarType;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * final class BookController
+ * {
+ *     #[OA\Response(200, 'The title', ScalarType::String)]
  *     #[OA\Response(404, 'No such book')]
- *     #[OA\Response(200, 'A page of books', Book::class, list: true)]
+ *     public function title(int $id): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/books/{id:int}/title', [BookController::class, 'title']);
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ * $responses = $document->paths['/books/{id}/title']->operations['get']->responses;
+ * assert(array_keys($responses) === [200, 404]);
+ * assert($responses[404]->content === []);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Response Object; ADR-002;
  * ADR-003.

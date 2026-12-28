@@ -31,7 +31,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     Schema::string()->withLength(min: -1);   // InvalidSchemaException OA_3807
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Exception\InvalidSchemaException;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * try {
+ *     Schema::string()->withLength(min: -1);
+ * } catch (InvalidSchemaException $refused) {
+ *     assert($refused->errorCode === OaCode::InvalidSchema);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: JSON Schema 2020-12 Validation §6 and §9; ADR-002;
  * KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

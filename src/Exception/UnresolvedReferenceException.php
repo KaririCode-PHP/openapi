@@ -29,7 +29,23 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new JsonWriter())->write($documentWithARefToNothing);   // UnresolvedReferenceException OA_3826
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Exception\UnresolvedReferenceException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withSchema('Page', Schema::array(Schema::ref('Book')));
+ *
+ * try {
+ *     new JsonWriter()->write($document);
+ * } catch (UnresolvedReferenceException $refused) {
+ *     assert($refused->name === 'Book');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Schema Object; JSON Schema
  * 2020-12 Core §8.2.3.1 ($ref); KaririCode Specification 4.8.1 §8.4;

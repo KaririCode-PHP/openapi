@@ -29,7 +29,17 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new Info('', '1.0.0');   // EmptyTextException OA_3800: Info needs a non-empty title.
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Exception\EmptyTextException;
+ *
+ * try {
+ *     new Info('', '1.0.0');
+ * } catch (EmptyTextException $refused) {
+ *     assert($refused->object === 'Info' && $refused->field === 'title');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2 (the REQUIRED fields of each
  * object); ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

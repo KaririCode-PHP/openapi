@@ -29,7 +29,22 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     $document->withSchema('Book', $one)->withSchema('Book', $other);   // ComponentConflictException OA_3825
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Exception\ComponentConflictException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withSchema('Book', Schema::object(['id' => Schema::integer()]));
+ *
+ * try {
+ *     $document->withSchema('Book', Schema::string());
+ * } catch (ComponentConflictException $refused) {
+ *     assert($refused->name === 'Book');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Components Object and Tag
  * Object; KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

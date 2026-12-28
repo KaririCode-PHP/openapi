@@ -29,7 +29,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new License('MIT', identifier: 'MIT', url: 'https://opensource.org/license/mit');   // InvalidLicenseException OA_3809
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\License;
+ * use KaririCode\OpenApi\Exception\InvalidLicenseException;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * try {
+ *     new License('MIT', identifier: 'MIT', url: 'https://opensource.org/license/mit');
+ * } catch (InvalidLicenseException $refused) {
+ *     assert($refused->errorCode === OaCode::InvalidLicense);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, License Object; KaririCode
  * Specification 4.8.1 §8.4; ADR-006, ADR-007.

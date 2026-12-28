@@ -32,7 +32,21 @@ use Throwable;
  *
  * Example:
  *
- *     (new JsonWriter())->write($documentWithLatin1Text);   // UnencodableDocumentException OA_3828
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Exception\UnencodableDocumentException;
+ *
+ * $document = new Document(new Info("Caf\xE9 API", '1.0.0'));   // Latin-1, not UTF-8
+ *
+ * try {
+ *     new JsonWriter()->write($document);
+ * } catch (UnencodableDocumentException $refused) {
+ *     assert($refused->jsonError === JSON_ERROR_UTF8);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: RFC 8259 §8.1; ADR-001; KaririCode Specification 4.8.1 §8.4;
  * ADR-006, ADR-007.

@@ -21,7 +21,15 @@ use KaririCode\OpenApi\Exception\InvalidMediaTypeException;
  *
  * Example:
  *
- *     new Response('The book', ['application/json' => new MediaType(Schema::ref('Book'))]);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\MediaType;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $response = new Response('The book', ['application/json' => new MediaType(Schema::ref('Book'))]);
+ *
+ * assert($response->content['application/json']->schema?->references() === ['Book']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Media Type Object; RFC 6838 §4.2
  * (media type names); ADR-001.

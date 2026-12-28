@@ -20,7 +20,17 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     new Contact(name: 'API team', email: 'api@example.com');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Contact;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $info = new Info('Bookstore API', '1.0.0', contact: new Contact(name: 'API team', email: 'api@example.com'));
+ * $json = new JsonWriter(pretty: false)->write(new Document($info));
+ *
+ * assert(str_contains($json, '"contact":{"name":"API team","email":"api@example.com"}'));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Contact Object; ADR-001.
  *

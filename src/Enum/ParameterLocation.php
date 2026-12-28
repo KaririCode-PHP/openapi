@@ -17,8 +17,15 @@ namespace KaririCode\OpenApi\Enum;
  *
  * Example:
  *
- *     new Parameter('page', ParameterLocation::Query, Schema::integer());
- *     ParameterLocation::Header->value;   // 'header'
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Enum\ParameterLocation;
+ *
+ * $page = new Parameter('page', ParameterLocation::Query, Schema::integer());
+ *
+ * assert($page->in->value === 'query');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2 §4.8.12.1 (parameter locations).
  *

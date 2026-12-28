@@ -20,9 +20,13 @@ namespace KaririCode\OpenApi\Enum;
  *
  * Example:
  *
- *     OperationMethod::tryFromHttp('GET');   // OperationMethod::Get
- *     OperationMethod::Get->value;           // 'get'
- *     OperationMethod::tryFromHttp('UNARY'); // null
+ * ```php
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ *
+ * assert(OperationMethod::tryFromHttp('GET') === OperationMethod::Get);
+ * assert(OperationMethod::Get->value === 'get');
+ * assert(OperationMethod::tryFromHttp('UNARY') === null);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2 §4.8.9 (Path Item Object);
  * RFC 9110 §9 (methods).

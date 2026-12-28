@@ -39,7 +39,24 @@ namespace KaririCode\OpenApi\Exception;
  *
  * Example:
  *
- *     try { $json = (new JsonWriter())->write($document); } catch (DocumentException $e) { fwrite(STDERR, $e->getMessage()); }
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Exception\DocumentException;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withSchema('Page', Schema::array(Schema::ref('Book')));   // no 'Book' component
+ *
+ * try {
+ *     new JsonWriter()->write($document);
+ * } catch (DocumentException $refused) {
+ *     assert($refused->errorCode === OaCode::UnresolvedReference);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.
  *

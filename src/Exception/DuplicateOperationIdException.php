@@ -29,7 +29,23 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new Document($info, paths: $twoOperationsWithOneId);   // DuplicateOperationIdException OA_3821
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ * use KaririCode\OpenApi\Exception\DuplicateOperationIdException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withOperation('/books', OperationMethod::Get, new Operation(operationId: 'list'));
+ *
+ * try {
+ *     $document->withOperation('/authors', OperationMethod::Get, new Operation(operationId: 'list'));
+ * } catch (DuplicateOperationIdException $refused) {
+ *     assert($refused->operationId === 'list');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Operation Object (the field
  * operationId); KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

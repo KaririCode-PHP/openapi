@@ -20,11 +20,19 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     new OAuthFlow(
- *         authorizationUrl: 'https://auth.example.com/authorize',
- *         tokenUrl: 'https://auth.example.com/token',
- *         scopes: ['books:read' => 'Read the catalogue'],
- *     );
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\OAuthFlow;
+ * use KaririCode\OpenApi\Core\Model\SecurityScheme;
+ *
+ * $flow = new OAuthFlow(
+ *     authorizationUrl: 'https://auth.example.com/authorize',
+ *     tokenUrl: 'https://auth.example.com/token',
+ *     scopes: ['books:read' => 'Read the catalogue'],
+ * );
+ * $scheme = SecurityScheme::oauth2(['authorizationCode' => $flow]);
+ *
+ * assert($scheme->flows['authorizationCode']->scopes === ['books:read' => 'Read the catalogue']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, OAuth Flow Object; RFC 6749
  * §4 (grants); ADR-001.

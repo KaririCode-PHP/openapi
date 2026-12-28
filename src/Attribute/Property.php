@@ -23,11 +23,28 @@ use KaririCode\OpenApi\Enum\ScalarType;
  *
  * Example:
  *
- *     #[OA\Property(description: 'ISBN-13', pattern: '^97[89][0-9]{10}$', examples: ['9780262033848'])]
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\ScalarType;
+ *
+ * final class Book
+ * {
+ *     #[OA\Property(description: 'ISBN-13', pattern: '^97[89][0-9]{10}$')]
  *     public string $isbn;
  *
- *     #[OA\Property(items: Author::class)]
+ *     #[OA\Property(items: ScalarType::String)]
  *     public array $authors;
+ * }
+ *
+ * $document = new SchemaGenerator()->generate(Book::class)->into(new Document(new Info('Bookstore API', '1.0.0')));
+ * $json = new JsonWriter(pretty: false)->write($document);
+ * assert(str_contains($json, '"description":"ISBN-13"'));
+ * assert(str_contains($json, '"items":{"type":"string"}'));
+ * ```
  *
  * References: JSON Schema 2020-12 validation §6; ADR-002.
  *

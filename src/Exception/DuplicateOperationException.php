@@ -29,7 +29,23 @@ use KaririCode\OpenApi\Enum\OperationMethod;
  *
  * Example:
  *
- *     $document->withOperation('/books', OperationMethod::Get, $other);   // DuplicateOperationException OA_3820
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ * use KaririCode\OpenApi\Exception\DuplicateOperationException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withOperation('/books', OperationMethod::Get, new Operation(summary: 'All books'));
+ *
+ * try {
+ *     $document->withOperation('/books', OperationMethod::Get, new Operation());
+ * } catch (DuplicateOperationException $refused) {
+ *     assert($refused->method === OperationMethod::Get);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Path Item Object; KaririCode
  * Specification 4.8.1 §8.4; ADR-006, ADR-007.

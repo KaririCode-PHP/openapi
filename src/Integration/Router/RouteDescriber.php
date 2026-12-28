@@ -62,11 +62,25 @@ use KaririCode\Router\ValueObject\RoutePattern;
  *
  * Example:
  *
- *     $router = new RouteRegistry();
- *     $router->get('/books/{id:int}', [BookController::class, 'show'], 'books.show');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
  *
- *     $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
- *     // paths: /books/{id}: get, operationId books.show, parameter id (integer)
+ * final class BookController
+ * {
+ *     public function show(int $id): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/books/{id:int}', [BookController::class, 'show'], 'books.show');
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ *
+ * $operation = $document->paths['/books/{id}']->operations['get'];
+ * assert($operation->operationId === 'books.show');
+ * assert($operation->parameters[0]->name === 'id');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Paths Object and Path
  * Templating; kariricode/router SPEC-001 §3 (patterns); ADR-003.

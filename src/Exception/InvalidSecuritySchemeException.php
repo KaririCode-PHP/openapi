@@ -30,7 +30,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     SecurityScheme::apiKey('token', ParameterLocation::Path);   // InvalidSecuritySchemeException OA_3806
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\SecurityScheme;
+ * use KaririCode\OpenApi\Enum\ParameterLocation;
+ * use KaririCode\OpenApi\Exception\InvalidSecuritySchemeException;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * try {
+ *     SecurityScheme::apiKey('token', ParameterLocation::Path);
+ * } catch (InvalidSecuritySchemeException $refused) {
+ *     assert($refused->errorCode === OaCode::InvalidSecurityScheme);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Security Scheme Object and
  * OAuth Flow Object; KaririCode Specification 4.8.1 §8.4; ADR-006,

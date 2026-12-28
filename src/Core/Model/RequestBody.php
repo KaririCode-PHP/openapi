@@ -22,8 +22,17 @@ use KaririCode\OpenApi\Exception\EmptyTextException;
  *
  * Example:
  *
- *     RequestBody::json(Schema::ref('NewBook'));
- *     new RequestBody(['text/csv' => new MediaType(Schema::string())], 'Books, one per line.');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\MediaType;
+ * use KaririCode\OpenApi\Core\Model\RequestBody;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $body = RequestBody::json(Schema::ref('NewBook'), 'The book to add.');
+ * $csv = new RequestBody(['text/csv' => new MediaType(Schema::string())], 'Books, one per line.');
+ *
+ * assert(array_keys($body->content) === ['application/json']);
+ * assert(array_keys($csv->content) === ['text/csv']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Request Body Object; ADR-001.
  *

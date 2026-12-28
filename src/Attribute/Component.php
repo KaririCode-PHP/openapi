@@ -20,8 +20,19 @@ use Attribute;
  *
  * Example:
  *
- *     #[OA\Component(name: 'OrderItem', description: 'One line of an order')]
- *     final readonly class Item
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ *
+ * #[OA\Component(name: 'OrderItem', description: 'One line of an order')]
+ * final readonly class Item
+ * {
+ *     public function __construct(public string $sku = 'A-1') {}
+ * }
+ *
+ * $item = new SchemaGenerator()->generate(Item::class);
+ * assert(array_keys($item->components) === ['OrderItem']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Components Object; ADR-002.
  *

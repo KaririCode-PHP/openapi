@@ -24,9 +24,18 @@ use KaririCode\OpenApi\Exception\InvalidComponentNameException;
  *
  * Example:
  *
- *     new Components()
- *         ->withSchema('Book', Schema::object(['id' => Schema::integer()], required: ['id']))
- *         ->withSecurityScheme('bearer', SecurityScheme::bearer('JWT'));
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Components;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Core\Model\SecurityScheme;
+ *
+ * $components = new Components()
+ *     ->withSchema('Book', Schema::object(['id' => Schema::integer()], required: ['id']))
+ *     ->withSecurityScheme('bearer', SecurityScheme::bearer('JWT'));
+ *
+ * assert(array_keys($components->schemas) === ['Book']);
+ * assert(array_keys($components->securitySchemes) === ['bearer']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Components Object; ADR-001.
  *

@@ -22,9 +22,16 @@ use KaririCode\OpenApi\Exception\InvalidParameterException;
  *
  * Example:
  *
- *     Parameter::path('id', Schema::integer()->withMinimum(1));
- *     Parameter::query('page', Schema::integer()->withDefault(1), 'Page number, from 1.');
- *     new Parameter('X-Request-Id', ParameterLocation::Header, Schema::string('uuid'));
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $id = Parameter::path('id', Schema::integer()->withMinimum(1));
+ * $page = Parameter::query('page', Schema::integer()->withDefault(1), 'Page number, from 1.');
+ *
+ * assert($id->required);
+ * assert($page->key() === 'query page');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Parameter Object; ADR-001.
  *

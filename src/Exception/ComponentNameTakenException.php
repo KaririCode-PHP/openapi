@@ -29,7 +29,31 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new SchemaGenerator())->generate(Orders\Item::class);   // after Catalog\Item: ComponentNameTakenException OA_3842
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Exception\ComponentNameTakenException;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * final class Item {}
+ *
+ * #[OA\Component(name: 'Item')]
+ * final class InvoiceLine {}
+ *
+ * final class Order
+ * {
+ *     public Item $item;
+ *     public InvoiceLine $line;
+ * }
+ *
+ * try {
+ *     new SchemaGenerator()->generate(Order::class);
+ * } catch (ComponentNameTakenException $refused) {
+ *     assert($refused->name === 'Item');
+ *     assert($refused->errorCode === OaCode::ComponentNameTaken);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002; KaririCode Specification 4.8.1 §8.4; ADR-006,
  * ADR-007.

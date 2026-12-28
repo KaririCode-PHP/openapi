@@ -29,7 +29,22 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     $document->withOperation('books', OperationMethod::Get, $operation);   // InvalidPathException OA_3802
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ * use KaririCode\OpenApi\Exception\InvalidPathException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'));
+ *
+ * try {
+ *     $document->withOperation('books', OperationMethod::Get, new Operation());
+ * } catch (InvalidPathException $refused) {
+ *     assert($refused->path === 'books');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Paths Object and Path
  * Templating; ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-006,

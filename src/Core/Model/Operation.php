@@ -28,13 +28,26 @@ use KaririCode\OpenApi\Exception\InvalidStatusCodeException;
  *
  * Example:
  *
- *     new Operation(
- *         operationId: 'books.show',
- *         summary: 'One book',
- *         tags: ['Books'],
- *         parameters: [Parameter::path('id', Schema::integer())],
- *         responses: [200 => Response::json('The book', Schema::ref('Book')), 404 => new Response('No such book')],
- *     );
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ *
+ * $show = new Operation(
+ *     operationId: 'books.show',
+ *     summary: 'One book',
+ *     parameters: [Parameter::path('id', Schema::integer())],
+ *     responses: [200 => new Response('The book'), 404 => new Response('No such book')],
+ * );
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withOperation('/books/{id}', OperationMethod::Get, $show);
+ *
+ * assert($document->paths['/books/{id}']->operations['get']->operationId === 'books.show');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Operation Object and Responses
  * Object; ADR-001.

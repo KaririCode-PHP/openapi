@@ -22,8 +22,22 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     new SecurityRequirement(['bearer' => []]);
- *     new SecurityRequirement(['oauth' => ['books:read']]);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\OAuthFlow;
+ * use KaririCode\OpenApi\Core\Model\SecurityRequirement;
+ * use KaririCode\OpenApi\Core\Model\SecurityScheme;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withSecurityScheme('oauth', SecurityScheme::oauth2([
+ *         'clientCredentials' => new OAuthFlow(tokenUrl: 'https://auth.example.com/token'),
+ *     ]))
+ *     ->withSecurity(new SecurityRequirement(['oauth' => ['books:read']]));
+ *
+ * assert(str_contains(new JsonWriter(pretty: false)->write($document), '"security":[{"oauth":["books:read"]}]'));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Security Requirement Object;
  * ADR-001.

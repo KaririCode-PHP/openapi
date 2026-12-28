@@ -30,7 +30,17 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     Schema::number()->withDefault(NAN);   // InvalidJsonValueException OA_3808
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Exception\InvalidJsonValueException;
+ *
+ * try {
+ *     Schema::number()->withDefault(NAN);
+ * } catch (InvalidJsonValueException $refused) {
+ *     assert($refused->keyword === 'default');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: RFC 8259 §3 and §6; JSON Schema 2020-12 Validation §6.1.2
  * (enum) and §9 (default, examples); KaririCode Specification 4.8.1 §8.4;

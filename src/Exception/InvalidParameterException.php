@@ -29,7 +29,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new Parameter('id', ParameterLocation::Path, required: false);   // InvalidParameterException OA_3805
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Enum\ParameterLocation;
+ * use KaririCode\OpenApi\Exception\InvalidParameterException;
+ *
+ * try {
+ *     new Parameter('id', ParameterLocation::Path, Schema::integer(), required: false);
+ * } catch (InvalidParameterException $refused) {
+ *     assert($refused->name === 'id');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Parameter Object (the field
  * required); KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

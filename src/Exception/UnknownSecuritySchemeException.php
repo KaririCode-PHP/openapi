@@ -29,7 +29,23 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new JsonWriter())->write($documentWithAnUnknownScheme);   // UnknownSecuritySchemeException OA_3827
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\SecurityRequirement;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Exception\UnknownSecuritySchemeException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withSecurity(new SecurityRequirement(['bearer' => []]));
+ *
+ * try {
+ *     new JsonWriter()->write($document);
+ * } catch (UnknownSecuritySchemeException $refused) {
+ *     assert($refused->name === 'bearer');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Security Requirement Object;
  * KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.
