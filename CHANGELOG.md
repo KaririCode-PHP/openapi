@@ -13,15 +13,21 @@ follows [Semantic Versioning](https://semver.org/).
   changing the remaining locked tools or existing quality thresholds. No runtime
   changes.
 
+## [3.1.5] — 2026-12-20
+
+### Fixed
+
+- Keep the generated duplicate-operation regression readable by the pinned
+  Semgrep PHP parser, while retaining the attributed closure and assertions.
+
+## [3.1.4] — 2026-12-20
+
 ### Added
 
 - The OpenAPI recipe installs a PHPUnit contract test for stdout and file
   export in the generated application.
 
 ### Fixed
-
-- Keep the generated duplicate-operation regression readable by the pinned
-  Semgrep PHP parser, while retaining the attributed closure and assertions.
 
 - Report invalid OpenAPI metadata on the console error stream instead of
   mixing diagnostics with document output. The recipe tests exercise invalid
@@ -30,6 +36,17 @@ follows [Semantic Versioning](https://semver.org/).
 - The generated OpenAPI export command exits with failure instead of
   reporting success when it cannot create the output directory or write the
   complete document.
+
+## [3.1.3] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
+## [3.1.2] — 2026-12-19
+
+### Fixed
 
 - Narrow the export recipe's console output option before using it, so the
   generated application passes Psalm at level 1 without a suppression.
