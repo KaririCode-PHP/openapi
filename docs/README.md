@@ -1,10 +1,10 @@
 # KaririCode\OpenApi — Documentation
 
-Where each decision about `kariricode/openapi` 3.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.8.1 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^6.0.
+Where each decision about `kariricode/openapi` 3.x is written down, and how to verify it. The package follows KaririCode Specification 4.8.1 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^6.0.
 
 ## Architecture
 
-```
+```text
    kariricode/router ── Router::routes() ──┐
                                             ▼
    ┌──────────────────────────────────────────────────────────────┐
@@ -60,7 +60,7 @@ Where each decision about `kariricode/openapi` 3.0.0 is written down, and how to
 
 ## Layout
 
-```
+```text
 kariricode-openapi/
 ├── src/
 │   ├── Document.php
