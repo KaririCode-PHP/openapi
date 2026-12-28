@@ -31,6 +31,7 @@ use KaririCode\OpenApi\Exception\UnknownSecuritySchemeException;
 use KaririCode\OpenApi\Exception\UnresolvedReferenceException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -179,6 +180,7 @@ final class JsonWriterTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('danglingReferences')]
     public function aReferenceMustNameASchemaOfTheComponents(Document $document): void
     {
@@ -199,6 +201,7 @@ final class JsonWriterTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRequirementOfTheDocumentMustNameAScheme(): void
     {
         $this->expectExceptionObject(UnknownSecuritySchemeException::named('bearer'));
@@ -207,6 +210,7 @@ final class JsonWriterTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRequirementOfAnOperationMustNameAScheme(): void
     {
         $document = self::minimal()
@@ -219,6 +223,7 @@ final class JsonWriterTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTextThatIsNotUtf8IsRefused(): void
     {
         try {
