@@ -6,8 +6,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `RouteDescriber` leaves out a route whose handler names no loaded class or
+  method. It used to describe it, so a mistyped handler published a route that
+  `#[Undocumented]` was meant to hide (ADR-008). Routes that use a service id as
+  their handler leave the document too: name the class and method instead.
+
 ### Changed
 
+- `composer security` also runs the new `fail-closed` test group.
 - Adopt signed KaririCode DevKit 1.14.0 and its first-party cognitive complexity rule
   (Specification 4.10.1, §13, E-099), replacing the abandoned dependency without
   changing the remaining locked tools or existing quality thresholds. No runtime

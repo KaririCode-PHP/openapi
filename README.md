@@ -193,7 +193,8 @@ file_put_contents(__DIR__ . '/public/openapi.json', $json);
 `RouteDescriber` takes from each route its path, its methods and its name,
 and from the handler, a controller method, an invokable class or a
 closure, what its attributes say. A route whose handler declares nothing
-still appears, with its path parameters.
+still appears, with its path parameters; one whose handler is not found does
+not.
 
 | Attribute | On | Gives the operation |
 |---|---|---|
@@ -403,11 +404,10 @@ back out while they are unchanged.
   the same status, the last one stays), and names security schemes as
   alternatives, without scopes. Response headers, several media types, OAuth
   scopes and schemes required together need an operation built by hand.
-- Every route appears unless `#[OA\Undocumented]` leaves it out. A handler
-  whose class or method is not found counts as one without attributes, so its
-  route appears too, with no error: check the document before you publish it
-  ([Security](#security),
-  [ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
+- A route whose handler cannot be read (a mistyped class or method, a service
+  id) is left out with no error, because its `#[OA\Undocumented]` cannot be
+  read either. Name the class and method in the route, or add the operation by
+  hand ([ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md)).
 - Not modelled: webhooks, callbacks, links, Example Objects, encodings,
   external documentation, server variables, parameters shared at the path
   level, specification extensions (`x-`), and components other than schemas
@@ -584,7 +584,8 @@ signature in a way that breaks a caller (KaririCode Specification 4.8
 do not use them, and they may change in any release. The promise also
 covers the codes of `OaCode` and the JSON a given input produces, so a
 committed openapi.json changes within 3.x only when the routes or the
-types do. Message texts and performance are not part of the promise
+types do, or when a minor release lists a fix that changes it. Message texts
+and performance are not part of the promise
 ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
 
 ## Development
@@ -600,7 +601,7 @@ SHA-256, then:
 composer install    # the runtime dependencies, from composer.lock
 kcode init          # the toolchain pinned in devkit.php, into .kcode/
 composer check      # every gate CI runs, in order
-composer security   # validate, audit of both locks, secret scan
+composer security   # validate, audit of both locks, secret scan, fail-closed tests
 composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 ```
 
@@ -614,7 +615,7 @@ composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 | `test`, `test-unit`, `test-integration`, `test-conformance` | `kcode test` | every suite, or one |
 | `mutation` | `kcode run infection` | MSI and covered MSI of at least 80% |
 | `check` | the scripts above, in CI order | every gate |
-| `security` | `composer audit` of both locks, `kcode secret:scan` | advisories and secrets |
+| `security` | `composer audit` of both locks, `kcode secret:scan`, `kcode test --group=fail-closed` | advisories, secrets, and that faults end in a refusal |
 | `sbom` | `kcode sbom` | a CycloneDX 1.5 SBOM |
 | `assure` | `kcode assure` | the gates of `check` and the dependency audit, as one decision |
 
@@ -625,8 +626,8 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/openapi 3.0.0](docs/spec/SPEC-001-openapi.md)
-- [Architecture decision records](docs/adr) (7)
+- [SPEC-001: kariricode/openapi 3.x](docs/spec/SPEC-001-openapi.md)
+- [Architecture decision records](docs/adr) (8)
 - [QD-V480-COMPLIANCE: kariricode/openapi](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/openapi](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\OpenApi — Documentation](docs/README.md)
@@ -634,7 +635,8 @@ documentation, its links and their anchors.
 ## Security
 
 A description is a map of the API: `#[OA\Undocumented]` keeps internal
-routes and fields out of it, only public properties are read, and where the
+routes and fields out of it, a route whose handler cannot be read stays out
+too, only public properties are read, and where the
 document is served, and to whom, stays the application's decision (ASVS 5.0
 V13.4.5). See [SECURITY.md](SECURITY.md) for the threat model.
 

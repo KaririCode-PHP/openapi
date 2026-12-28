@@ -1,6 +1,6 @@
 # SPEC-001 — kariricode/openapi
 
-**Version:** 3.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 3.x · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Date:** 2026-12-18
 
 ## 1. Scope
@@ -144,8 +144,8 @@ router's order:
 
 1. **Methods.** The methods OpenAPI 3.1 describes, in the route's order; the
    HEAD of a route that also answers GET is left out. A route left with no
-   method, or whose handler or handler class carries `#[Undocumented]`, is
-   left out.
+   method, or whose handler or handler class carries `#[Undocumented]` or
+   cannot be read, is left out (ADR-008).
 2. **Variants.** One path template per level of the pattern: the literal
    text, and `{name}` for each parameter, shortest first.
 3. **Path parameters.** For each name of the variant: the handler's
@@ -164,7 +164,8 @@ router's order:
    variant n > 0. Without either, no operationId.
 
 A handler is read from `[Class, 'method']`, `'Class::method'`, an invokable
-class's name, or a closure; one that names nothing loaded has no attributes.
+class's name, or a closure; one that names no loaded class or method, such
+as a service id, cannot be read and counts as `#[Undocumented]` (ADR-008).
 
 ## 7. Writing
 
@@ -206,5 +207,5 @@ ExceptionShapeTest).
 
 61 types are `@api`; `Text`, `JsonValue`, `Registrations` and
 `HandlerAttributes` are `@internal`. Within 3.x the API, the codes and the
-JSON a given input produces do not change; messages and performance may
-(ADR-005).
+JSON a given input produces do not change, except for a fix that a minor
+release lists; messages and performance may (ADR-005).

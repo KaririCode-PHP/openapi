@@ -24,8 +24,8 @@ use ReflectionMethod;
  * may be #[Undocumented] as a whole.
  *
  * Preconditions: a handler that names no loaded class or no method of it
- * has no attributes; RouteDescriber still describes its route from the
- * path, the methods and the name.
+ * cannot be read, so it counts as #[Undocumented]: RouteDescriber leaves
+ * its route out rather than publish one that may be internal (ADR-008).
  *
  * Thread-safety: immutable.
  *
@@ -37,7 +37,8 @@ use ReflectionMethod;
  *     $attributes = HandlerAttributes::of([BookController::class, 'show']);
  *     $attributes->responses;   // the #[Response] attributes of show(), in order
  *
- * References: PHP attributes (Reflection*::getAttributes()); ADR-003.
+ * References: PHP attributes (Reflection*::getAttributes()); ADR-003;
+ * ADR-008.
  *
  * @see https://www.php.net/manual/en/language.attributes.reflection.php
  *
@@ -67,7 +68,8 @@ final readonly class HandlerAttributes
         [$function, $class] = self::reflect($handler);
 
         if ($function === null) {
-            return new self();
+            // Its #[Undocumented] cannot be read either, so it is assumed.
+            return new self(undocumented: true);
         }
 
         $operations = self::instances($function, Operation::class);

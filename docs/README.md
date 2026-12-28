@@ -43,6 +43,7 @@ Where each decision about `kariricode/openapi` 3.x is written down, and how to v
 | [ADR-005](adr/ADR-005-the-compatibility-promise.md) | What a release within a major may not change, the JSON a given input produces included |
 | [ADR-006](adr/ADR-006-exceptions-and-the-oa-code-block.md) | Which family the exceptions belong to, and why the codes live in `OaCode` |
 | [ADR-007](adr/ADR-007-one-class-per-failure.md) | Why each code has its own final class, built by one named constructor per rule |
+| [ADR-008](adr/ADR-008-an-unreadable-handler-is-left-out.md) | Why a route whose handler cannot be read stays out of the document |
 | [SPEC-001](spec/SPEC-001-openapi.md) | Normative behaviour: the types, the rules each object checks, the mappings, the output |
 | [QD-V480](quality/QD-V480-COMPLIANCE.md) | Specification 4.8.1 gate evidence, with its status |
 | [QD-V460](quality/QD-V460-COMPLIANCE.md) | Specification 4.6.0 gate evidence, with its status |
