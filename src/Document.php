@@ -31,8 +31,8 @@ use KaririCode\OpenApi\Exception\PathParameterMismatchException;
  * for unless it says otherwise, and the tags that group its operations.
  * JsonWriter writes it; RouteDescriber fills its paths from a router.
  *
- * Each with*() method returns a new document and checks what it adds, so a
- * document that exists holds no rule OpenAPI 3.1 states for its paths.
+ * Each with*() method returns a new document and checks it, so a document
+ * that exists breaks none of the rules below.
  *
  * Preconditions: each path starts with "/" and writes each parameter as
  * {name}, once (OA_3802); no two paths differ only in parameter names

@@ -10,7 +10,8 @@ use KaririCode\OpenApi\Enum\ScalarType;
 /**
  * One response a route handler gives: its status, its description, and
  * the type of its body, a class or enum that SchemaGenerator reads, or a
- * scalar type. Repeat it for each status.
+ * scalar type. Repeat it for each status; of two with the same status, the
+ * last one stays.
  *
  * Preconditions: $status is a status code from 100 to 599, a range such as
  * '2XX', or 'default'; $description is not empty; $type is null for a

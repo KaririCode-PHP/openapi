@@ -403,8 +403,11 @@ back out while they are unchanged.
   the same status, the last one stays), and names security schemes as
   alternatives, without scopes. Response headers, several media types, OAuth
   scopes and schemes required together need an operation built by hand.
-- Every route appears unless `#[OA\Undocumented]` leaves it out: check the
-  document before you publish it ([Security](#security)).
+- Every route appears unless `#[OA\Undocumented]` leaves it out. A handler
+  whose class or method is not found counts as one without attributes, so its
+  route appears too, with no error: check the document before you publish it
+  ([Security](#security),
+  [ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 - Not modelled: webhooks, callbacks, links, Example Objects, encodings,
   external documentation, server variables, parameters shared at the path
   level, specification extensions (`x-`), and components other than schemas

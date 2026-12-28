@@ -53,7 +53,9 @@ use KaririCode\Router\ValueObject\RoutePattern;
  * Preconditions: the routes form a valid document: no two paths that
  * differ only in parameter names (OA_3822), unique route names, or names
  * given in #[Operation(operationId:)] (OA_3821), and one class per
- * component name across all routes (OA_3842).
+ * component name across all routes (OA_3842). A handler whose class or
+ * method is not found counts as one without attributes, #[Undocumented]
+ * included: its route is described, with no error.
  *
  * Thread-safety: immutable; describe() keeps its state in locals.
  *
