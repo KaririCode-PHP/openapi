@@ -63,6 +63,16 @@ final class HandlerAttributesTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
+    public function aClosureMadeFromAMethodIsReadWithItsClass(): void
+    {
+        self::assertTrue(HandlerAttributes::of(new InternalController()->flush(...))->undocumented);
+        self::assertTrue(HandlerAttributes::of(new BookController()->health(...))->undocumented);
+        self::assertEquals(HandlerAttributes::of([BookController::class, 'index']), HandlerAttributes::of(new BookController()->index(...)));
+        self::assertFalse(HandlerAttributes::of(InternalController::anonymous())->undocumented, 'an anonymous closure carries its own attributes');
+    }
+
+    #[Test]
     public function undocumentedIsReadFromTheMethodOrTheClass(): void
     {
         self::assertTrue(HandlerAttributes::of([BookController::class, 'health'])->undocumented);

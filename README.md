@@ -600,7 +600,9 @@ There is one exception, for security. Up to 3.1.5, `RouteDescriber` described a
 route whose handler it could not read; since 3.2.0 it leaves that route out,
 because the handler may be one that `#[OA\Undocumented]` keeps out of the
 document. [ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md) names
-these handlers and says why the change did not wait for 4.0.
+these handlers and says why the change did not wait for 4.0. The same holds for
+a closure made from a method of an `#[OA\Undocumented]` class, whose attribute
+3.1.5 did not read ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 
 ## Development
 

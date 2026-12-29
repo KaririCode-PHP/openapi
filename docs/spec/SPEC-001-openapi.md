@@ -164,8 +164,9 @@ router's order:
    variant n > 0. Without either, no operationId.
 
 A handler is read from `[Class, 'method']`, `'Class::method'`, an invokable
-class's name, or a closure; one that names no loaded class or method, such
-as a service id, cannot be read and counts as `#[Undocumented]` (ADR-008).
+class's name, or a closure, with the class when the closure is made from a
+method; one that names no loaded class or method, such as a service id, cannot
+be read and counts as `#[Undocumented]` (ADR-008).
 
 ## 7. Writing
 
@@ -209,5 +210,6 @@ ExceptionShapeTest).
 `HandlerAttributes` are `@internal`. Within 3.x the API, the codes and the
 JSON a given input produces do not change, except for a fix that a minor
 release lists; messages and performance may (ADR-005). 3.2.0 makes one
-exception, for security: a route whose handler cannot be read leaves the
-document (ADR-008).
+exception, for security: a route whose handler cannot be read, or whose handler
+is a closure made from a method of an `#[Undocumented]` class, leaves the
+document (ADR-003, ADR-008).

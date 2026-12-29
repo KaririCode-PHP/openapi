@@ -238,6 +238,23 @@ final class JsonWriterTest extends TestCase
     }
 
     #[Test]
+    public function aTextCannotLeaveItsJsonString(): void
+    {
+        $text = "a\"},\"paths\":{\"/x\":{}},\"b\":{\"\n\\";
+        $document = new Document(new Info($text, '1'))->withSchema('S', Schema::object([$text => Schema::enum([$text])]));
+
+        self::assertSame(
+            [
+                'openapi' => '3.1.2',
+                'info' => ['title' => $text, 'version' => '1'],
+                'paths' => [],
+                'components' => ['schemas' => ['S' => ['type' => 'object', 'properties' => [$text => ['type' => 'string', 'enum' => [$text]]]]]],
+            ],
+            json_decode(new JsonWriter()->write($document), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
     public function unicodeAndSlashesAreWrittenAsTheyAre(): void
     {
         $json = new JsonWriter(pretty: false)->write(new Document(new Info('Livraria — São Paulo', '1/2')));

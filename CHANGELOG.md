@@ -19,6 +19,10 @@ follows [Semantic Versioning](https://semver.org/).
   compare the new `openapi.json` with the last one. A route that is missing needs
   its class and method as the handler, or its operation added with
   `Document::withOperation()`.
+- A handler given as a closure made from a method, `$controller->show(...)`, is
+  read with its class: the `#[Tag]`s and the `#[Undocumented]` of the class count.
+  Only the attributes of the method did, so a route of an `#[Undocumented]`
+  controller was described when its handler was given that way (ADR-003).
 
 ### Changed
 

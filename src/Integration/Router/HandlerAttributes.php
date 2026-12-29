@@ -20,8 +20,9 @@ use ReflectionMethod;
  * The OpenAPI attributes of a route handler, read once per route: on a
  * controller method, given as [Controller::class, 'method'] or
  * 'Controller::method'; on the __invoke() of an invokable class, given by
- * its name; or on a closure. The class of a method adds its #[Tag]s and
- * may be #[Undocumented] as a whole.
+ * its name; or on a closure, one made from a method, $controller->show(...),
+ * included. The class of a method adds its #[Tag]s and may be
+ * #[Undocumented] as a whole.
  *
  * Preconditions: a handler that names no loaded class or no method of it
  * cannot be read, so it counts as #[Undocumented]: RouteDescriber leaves
@@ -93,7 +94,10 @@ final readonly class HandlerAttributes
     private static function reflect(string|array|Closure $handler): array
     {
         if ($handler instanceof Closure) {
-            return [new ReflectionFunction($handler), null];
+            $function = new ReflectionFunction($handler);
+
+            // A closure made from a method answers for the method's class; an anonymous one belongs to none.
+            return [$function, $function->isAnonymous() ? null : $function->getClosureCalledClass()];
         }
 
         [$class, $method] = is_array($handler) ? $handler : self::split($handler);

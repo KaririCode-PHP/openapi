@@ -71,13 +71,15 @@ Out of scope, by design:
 ## ASVS 5.0 requirement map
 
 The package declares level 1; the row above it is listed because the
-package exists for it. ASVS verifies applications, so the row names what the
-package does and what stays with the application. The requirement text is
+package exists for it. ASVS verifies applications, so each row names what the
+package does and what stays with the application. The requirement texts are
 summarized here; the authoritative wording is in
-[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0), chapter V13.
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0), chapters V1
+and V13.
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
+| V1.2.3 output encoding or escaping is used when JSON is built | 1 | `JsonWriter` builds arrays and leaves the JSON to `json_encode()`: no text or name can end its string, and one that is not UTF-8 is refused (OA_3828) | escape the document for HTML before writing it into a page | `JsonWriterTest::aTextCannotLeaveItsJsonString`, `JsonWriterTest::aTextThatIsNotUtf8IsRefused` |
 | V13.4.5 documentation and monitoring endpoints are not exposed unless intended | 2 | documents only the routes and the public properties it is given, and leaves out what `#[Undocumented]` marks and what it cannot read | serve the document only where it is intended, behind the API's own access control or not in production | `RouteDescriberTest::undocumentedHandlersAreLeftOut`, `RouteDescriberTest::aRouteWhoseHandlerCannotBeReadIsLeftOut`, `SchemaGeneratorTest::aClassBecomesAReferenceToTheComponentsItNeeds`, `SchemaGeneratorTest::aClassThatRefersToItselfGetsAReferenceAndOnlyPublicInstanceProperties` |
 
 ## Supply chain
