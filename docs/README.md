@@ -1,10 +1,10 @@
 # KaririCode\OpenApi — Documentation
 
-Where each decision about `kariricode/openapi` 3.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.8.1 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^6.0.
+Where each decision about `kariricode/openapi` 3.x is written down, and how to verify it. The package follows KaririCode Specification 4.11.0 and ARFA 1.3 level 1, writes OpenAPI 3.1.2, and reads the routes of `kariricode/router` ^6.0.
 
 ## Architecture
 
-```
+```text
    kariricode/router ── Router::routes() ──┐
                                             ▼
    ┌──────────────────────────────────────────────────────────────┐
@@ -43,7 +43,9 @@ Where each decision about `kariricode/openapi` 3.0.0 is written down, and how to
 | [ADR-005](adr/ADR-005-the-compatibility-promise.md) | What a release within a major may not change, the JSON a given input produces included |
 | [ADR-006](adr/ADR-006-exceptions-and-the-oa-code-block.md) | Which family the exceptions belong to, and why the codes live in `OaCode` |
 | [ADR-007](adr/ADR-007-one-class-per-failure.md) | Why each code has its own final class, built by one named constructor per rule |
+| [ADR-008](adr/ADR-008-an-unreadable-handler-is-left-out.md) | Why a route whose handler cannot be read stays out of the document |
 | [SPEC-001](spec/SPEC-001-openapi.md) | Normative behaviour: the types, the rules each object checks, the mappings, the output |
+| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 3.2.0 against Specification 4.11.0 |
 | [QD-V480](quality/QD-V480-COMPLIANCE.md) | Specification 4.8.1 gate evidence, with its status |
 | [QD-V460](quality/QD-V460-COMPLIANCE.md) | Specification 4.6.0 gate evidence, with its status |
 | [SECURITY](../SECURITY.md) | How to report a vulnerability; the threat model and the ASVS map |
@@ -60,7 +62,7 @@ Where each decision about `kariricode/openapi` 3.0.0 is written down, and how to
 
 ## Layout
 
-```
+```text
 kariricode-openapi/
 ├── src/
 │   ├── Document.php
@@ -75,7 +77,7 @@ kariricode-openapi/
 ├── tests/
 │   ├── Unit/             one test class per part
 │   ├── Integration/      a bookstore's routes, described and compared with a validated document
-│   ├── Conformance/      Specification 4.8.1 rules over src/, the exception shape, test names, the code block registry
+│   ├── Conformance/      Specification 4.11.0 rules over src/, the exception shape, test names, the code block registry
 │   └── Support/Fixture/  DTOs, enums and controllers the tests read
 └── docs/                 ADRs, SPEC-001, the quality record
 ```

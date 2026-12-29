@@ -64,3 +64,13 @@ also serves protocols that are not HTTP methods, such as gRPC calls.
   Object.
 - kariricode/router SPEC-001 §3 (patterns) and RouteParameterType.
 - ADR-002 (the schemas of the bodies).
+
+## Amendment — 3.2.0 (2026-12-28)
+
+A closure made from a method, `$controller->show(...)`, is read with the class of
+the method, as the pair of class and method is: the `#[Tag]`s and the
+`#[Undocumented]` of the class count. Up to 3.1.5 they did not, so a route of an
+`#[Undocumented]` class was described when its handler was given that way. That
+such a route now leaves the document belongs to the exception that ADR-008 makes
+to the compatibility promise, for the same reason. An anonymous closure belongs to
+no class and is read from its own attributes, as before.

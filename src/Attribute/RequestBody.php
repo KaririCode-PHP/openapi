@@ -23,8 +23,31 @@ use KaririCode\OpenApi\Enum\ScalarType;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * final readonly class NewBook
+ * {
+ *     public function __construct(public string $title = '') {}
+ * }
+ *
+ * final class BookController
+ * {
  *     #[OA\RequestBody(NewBook::class, description: 'The book to add')]
- *     public function store(NewBook $book): Book
+ *     public function store(): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->post('/books', [BookController::class, 'store']);
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ * $body = $document->paths['/books']->operations['post']->requestBody;
+ * assert($body?->required === true);
+ * assert(isset($document->components->schemas['NewBook']));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Request Body Object; ADR-002;
  * ADR-003.

@@ -159,29 +159,43 @@ final class SpecConformanceTest extends TestCase
         $found = [];
 
         foreach (self::types() as $type) {
-            foreach (self::ownMethods($type) as $method) {
-                $name = $type->getShortName() . '::' . $method->getName();
-                $short = $method->getName();
-
-                if (preg_match('/^get(?:[A-Z_]|$)/', $short) === 1 && $method->getNumberOfParameters() === 0) {
-                    $found[] = $name . ': zero-argument getter (§18)';
-                }
-
-                if (preg_match('/^set[A-Z]/', $short) === 1) {
-                    $found[] = $name . ': setter (§18)';
-                }
-
-                if (in_array(strtolower($short), ['toarray', 'fromarray', 'jsonserialize'], true)) {
-                    $found[] = $name . ': serializes itself (§18)';
-                }
-
-                if (str_starts_with($short, '__') && $short !== '__construct') {
-                    $found[] = $name . ': magic method (§29.2)';
-                }
-            }
+            array_push($found, ...self::forbiddenMethods($type));
         }
 
         self::assertSame([], $found);
+    }
+
+    /**
+     * @param ReflectionClass<object> $type
+     *
+     * @return list<string>
+     */
+    private static function forbiddenMethods(ReflectionClass $type): array
+    {
+        $found = [];
+
+        foreach (self::ownMethods($type) as $method) {
+            $name = $type->getShortName() . '::' . $method->getName();
+            $short = $method->getName();
+
+            if (preg_match('/^get(?:[A-Z_]|$)/', $short) === 1 && $method->getNumberOfParameters() === 0) {
+                $found[] = $name . ': zero-argument getter (§18)';
+            }
+
+            if (preg_match('/^set[A-Z]/', $short) === 1) {
+                $found[] = $name . ': setter (§18)';
+            }
+
+            if (in_array(strtolower($short), ['toarray', 'fromarray', 'jsonserialize'], true)) {
+                $found[] = $name . ': serializes itself (§18)';
+            }
+
+            if (str_starts_with($short, '__') && $short !== '__construct') {
+                $found[] = $name . ': magic method (§29.2)';
+            }
+        }
+
+        return $found;
     }
 
     #[Test]
@@ -386,7 +400,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = glob(self::ROOT . '/docs/adr/ADR-[0-9][0-9][0-9]-*.md') ?: [];
-        self::assertCount(7, $adrs);
+        self::assertCount(8, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);
@@ -403,14 +417,14 @@ final class SpecConformanceTest extends TestCase
         $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(
-            ['php' => '^8.4', 'kariricode/exception' => '^2.1.1', 'kariricode/router' => '^6.0'],
+            ['php' => '^8.4', 'kariricode/exception' => '^3.0', 'kariricode/router' => '^6.0'],
             $composer['require'],
             'Spec §31: the Configuration family and the OA block of kariricode/exception 2.1.1 (ADR-006), and the routes of kariricode/router 6.0 (ADR-003)',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'], '§29.3 G4');
-        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'], 'E-044');
+        self::assertSame('4.11.0', $composer['extra']['kariricode']['spec'], 'E-044');
     }
 
     #[Test]

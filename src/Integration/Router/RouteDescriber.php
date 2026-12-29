@@ -48,12 +48,16 @@ use KaririCode\Router\ValueObject\RoutePattern;
  * first: /archive[/{year:int}] gives /archive and /archive/{year}. The HEAD
  * that the router adds to a GET route is left out; a method OpenAPI 3.1
  * cannot describe, such as a gRPC call, is left out; a handler marked
- * #[Undocumented] is left out (ADR-003).
+ * #[Undocumented] is left out (ADR-003), and so is one whose class or
+ * method is not found, a service id included, since the attribute cannot be
+ * read there (ADR-008).
  *
  * Preconditions: the routes form a valid document: no two paths that
  * differ only in parameter names (OA_3822), unique route names, or names
  * given in #[Operation(operationId:)] (OA_3821), and one class per
- * component name across all routes (OA_3842).
+ * component name across all routes (OA_3842). A route left out for its
+ * handler raises no error: compare the document with the routes when an
+ * operation is missing.
  *
  * Thread-safety: immutable; describe() keeps its state in locals.
  *
@@ -62,14 +66,29 @@ use KaririCode\Router\ValueObject\RoutePattern;
  *
  * Example:
  *
- *     $router = new RouteRegistry();
- *     $router->get('/books/{id:int}', [BookController::class, 'show'], 'books.show');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
  *
- *     $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
- *     // paths: /books/{id}: get, operationId books.show, parameter id (integer)
+ * final class BookController
+ * {
+ *     public function show(int $id): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/books/{id:int}', [BookController::class, 'show'], 'books.show');
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ *
+ * $operation = $document->paths['/books/{id}']->operations['get'];
+ * assert($operation->operationId === 'books.show');
+ * assert($operation->parameters[0]->name === 'id');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Paths Object and Path
- * Templating; kariricode/router SPEC-001 §3 (patterns); ADR-003.
+ * Templating; kariricode/router SPEC-001 §3 (patterns); ADR-003;
+ * ADR-008.
  *
  * @see https://spec.openapis.org/oas/v3.1.2.html#path-templating
  *
@@ -83,7 +102,7 @@ final readonly class RouteDescriber
 
     /**
      * $document with an operation for each documented method of each route
-     * of $router, in the router's order, and the components they need.
+     * of $router whose handler can be read, in the router's order, and the components they need.
      *
      * @throws DocumentException when the routes do not form a valid document
      * @throws SchemaException when a type a handler names has no JSON Schema

@@ -34,11 +34,13 @@ use Override;
  *
  * Example:
  *
- *     try {
- *         $document->withOperation('/books', OperationMethod::Get, $operation);
- *     } catch (DocumentException $e) {
- *         $e->errorCode;   // OaCode::DuplicateOperation (3820)
- *     }
+ * ```php
+ * use KaririCode\OpenApi\Exception\OaCode;
+ *
+ * assert(OaCode::DuplicateOperation->value === 3820);
+ * assert(OaCode::prefix() === 'OA');
+ * assert(OaCode::block()->first === 3800);
+ * ```
  *
  * References: kariricode/exception ErrorCode and CODE-BLOCKS.md; KaririCode
  * Specification 4.8.1 §8.4; ADR-006; ADR-007 (one final class per code).

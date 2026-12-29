@@ -30,7 +30,21 @@ use KaririCode\OpenApi\Enum\ParameterLocation;
  *
  * Example:
  *
- *     new Operation(parameters: [$query, $query]);   // DuplicateParameterException OA_3824
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Exception\DuplicateParameterException;
+ *
+ * $page = Parameter::query('page', Schema::integer());
+ *
+ * try {
+ *     new Operation(parameters: [$page, $page]);
+ * } catch (DuplicateParameterException $refused) {
+ *     assert($refused->name === 'page');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Operation Object (the field
  * parameters); KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

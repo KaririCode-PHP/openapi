@@ -29,7 +29,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new Operation(responses: [600 => $response]);   // InvalidStatusCodeException OA_3803
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Exception\InvalidStatusCodeException;
+ *
+ * try {
+ *     new Operation(responses: [600 => new Response('Out of range')]);
+ * } catch (InvalidStatusCodeException $refused) {
+ *     assert($refused->key === '600');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Responses Object; RFC 9110 §15;
  * KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

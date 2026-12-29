@@ -23,11 +23,28 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     $book = new SchemaGenerator()->generate(Book::class);
- *     $document = $book->into($document)
- *         ->withOperation('/books', OperationMethod::Get, new Operation(
- *             responses: [200 => Response::json('Books', Schema::array($book->schema))],
- *         ));
+ * ```php
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ *
+ * final readonly class Book
+ * {
+ *     public function __construct(public int $id, public string $title) {}
+ * }
+ *
+ * $book = new SchemaGenerator()->generate(Book::class);
+ * $document = $book->into(new Document(new Info('Bookstore API', '1.0.0')))
+ *     ->withOperation('/books', OperationMethod::Get, new Operation(
+ *         responses: [200 => Response::json('Books', Schema::array($book->schema))],
+ *     ));
+ *
+ * assert(isset($document->components->schemas['Book']));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Components Object; ADR-002.
  *

@@ -20,8 +20,13 @@ use KaririCode\OpenApi\Core\Model\Schema;
  *
  * Example:
  *
- *     #[Parameter('page', type: ScalarType::Integer)]
- *     ScalarType::Integer->schema();   // {"type": "integer"}
+ * ```php
+ * use KaririCode\OpenApi\Enum\ScalarType;
+ *
+ * $schema = ScalarType::Integer->schema();
+ *
+ * assert($schema->keywords['type'] === ['integer']);
+ * ```
  *
  * References: JSON Schema 2020-12 validation §6.1.1 (type); ADR-002.
  *

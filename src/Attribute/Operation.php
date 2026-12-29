@@ -25,10 +25,26 @@ use Attribute;
  *
  * Example:
  *
- *     use KaririCode\OpenApi\Attribute as OA;
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
  *
- *     #[OA\Operation(summary: 'One book', tags: ['Books'], security: [])]
- *     public function show(int $id): Book
+ * final class BookController
+ * {
+ *     #[OA\Operation(summary: 'One book', tags: ['Books'])]
+ *     public function show(int $id): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/books/{id:int}', [BookController::class, 'show']);
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ * $operation = $document->paths['/books/{id}']->operations['get'];
+ * assert($operation->summary === 'One book');
+ * assert($operation->tags === ['Books']);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Operation Object; ADR-003.
  *

@@ -19,7 +19,17 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     new Response('Created', headers: ['Location' => new Header(Schema::string('uri'))]);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Header;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $created = new Response('Order created', headers: [
+ *     'Location' => new Header(Schema::string('uri'), 'Where the new order is'),
+ * ]);
+ *
+ * assert($created->headers['Location']->description === 'Where the new order is');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Header Object; ADR-001.
  *

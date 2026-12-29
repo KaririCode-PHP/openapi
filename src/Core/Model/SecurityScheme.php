@@ -30,9 +30,16 @@ use KaririCode\OpenApi\Exception\InvalidSecuritySchemeException;
  *
  * Example:
  *
- *     SecurityScheme::bearer('JWT');
- *     SecurityScheme::apiKey('X-API-Key', ParameterLocation::Header);
- *     SecurityScheme::oauth2(['clientCredentials' => new OAuthFlow(tokenUrl: 'https://auth.example.com/token')]);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\SecurityScheme;
+ * use KaririCode\OpenApi\Enum\ParameterLocation;
+ *
+ * $bearer = SecurityScheme::bearer('JWT');
+ * $key = SecurityScheme::apiKey('X-API-Key', ParameterLocation::Header);
+ *
+ * assert($bearer->type === 'http' && $bearer->scheme === 'bearer');
+ * assert($key->type === 'apiKey' && $key->in === ParameterLocation::Header);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Security Scheme Object and
  * OAuth Flows Object; RFC 9110 §11 (HTTP authentication); RFC 6750 (bearer

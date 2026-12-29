@@ -29,7 +29,17 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     Schema::ref('Book List');   // InvalidComponentNameException OA_3801
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Exception\InvalidComponentNameException;
+ *
+ * try {
+ *     Schema::ref('Book List');
+ * } catch (InvalidComponentNameException $refused) {
+ *     assert($refused->name === 'Book List');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Components Object; ADR-001;
  * KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

@@ -33,12 +33,19 @@ use KaririCode\OpenApi\Exception\InvalidSchemaException;
  *
  * Example:
  *
- *     $book = Schema::object(
- *         ['id' => Schema::integer('int64'), 'title' => Schema::string()->withLength(1, 200)],
- *         required: ['id', 'title'],
- *     );
- *     $page = Schema::array(Schema::ref('Book'))->withItemCount(0, 100);
- *     $isbn = Schema::string()->withPattern('^97[89][0-9]{10}$')->nullable();
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $book = Schema::object(
+ *     ['id' => Schema::integer('int64'), 'title' => Schema::string()->withLength(1, 200)],
+ *     required: ['id', 'title'],
+ * );
+ * $isbn = Schema::string()->withPattern('^97[89][0-9]{10}$')->nullable();
+ *
+ * assert($book->keywords['required'] === ['id', 'title']);
+ * assert($isbn->keywords['type'] === ['string', 'null']);
+ * assert(Schema::array(Schema::ref('Book'))->references() === ['Book']);
+ * ```
  *
  * References: JSON Schema 2020-12 core §10 (applicators) and validation
  * §6–§7; OpenAPI Specification 3.1.2, Schema Object; ADR-001; ADR-002.

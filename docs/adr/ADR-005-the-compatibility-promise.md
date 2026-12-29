@@ -63,3 +63,8 @@ holds of 2.x and of 3.x. 3.0.0 breaks it once, as a major may: each failure
 becomes a final class of its own (ADR-007), and the package requires
 kariricode/router 6.0. The codes, the API of the model and the JSON a given
 input produces do not change.
+
+## Amendment — 3.2.0 (2026-12-28)
+
+3.2.0 makes one exception to the promise, for security: a route whose handler
+cannot be read, which 3.1.5 described, leaves the document (ADR-008).

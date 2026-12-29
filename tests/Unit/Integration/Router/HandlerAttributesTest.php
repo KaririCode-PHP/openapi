@@ -11,6 +11,7 @@ use KaririCode\OpenApi\Tests\Support\Fixture\Http\BookController;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\InternalController;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\ReportHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -62,6 +63,16 @@ final class HandlerAttributesTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
+    public function aClosureMadeFromAMethodIsReadWithItsClass(): void
+    {
+        self::assertTrue(HandlerAttributes::of(new InternalController()->flush(...))->undocumented);
+        self::assertTrue(HandlerAttributes::of(new BookController()->health(...))->undocumented);
+        self::assertEquals(HandlerAttributes::of([BookController::class, 'index']), HandlerAttributes::of(new BookController()->index(...)));
+        self::assertFalse(HandlerAttributes::of(InternalController::anonymous())->undocumented, 'an anonymous closure carries its own attributes');
+    }
+
+    #[Test]
     public function undocumentedIsReadFromTheMethodOrTheClass(): void
     {
         self::assertTrue(HandlerAttributes::of([BookController::class, 'health'])->undocumented);
@@ -71,12 +82,13 @@ final class HandlerAttributesTest extends TestCase
     }
 
     #[Test]
-    public function aHandlerThatNamesNothingLoadedHasNoAttributes(): void
+    #[Group('fail-closed')]
+    public function aHandlerThatCannotBeReadCountsAsUndocumented(): void
     {
-        foreach ([['No\\Such\\Controller', 'show'], [BookController::class, 'missing'], 'No\\Such\\Handler', 'App\\Handler@show', BookController::class . '::index::extra'] as $handler) {
+        foreach ([['No\\Such\\Controller', 'show'], [BookController::class, 'missing'], 'No\\Such\\Handler', 'App\\Handler@show', BookController::class . '::index::extra', 'books.show'] as $handler) {
             $attributes = HandlerAttributes::of($handler);
 
-            self::assertFalse($attributes->undocumented);
+            self::assertTrue($attributes->undocumented, 'its #[Undocumented] cannot be read, so it is assumed');
             self::assertNull($attributes->operation);
             self::assertNull($attributes->requestBody);
             self::assertSame([[], [], []], [$attributes->responses, $attributes->parameters, $attributes->tags]);

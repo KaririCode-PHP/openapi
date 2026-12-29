@@ -31,8 +31,8 @@ use KaririCode\OpenApi\Exception\PathParameterMismatchException;
  * for unless it says otherwise, and the tags that group its operations.
  * JsonWriter writes it; RouteDescriber fills its paths from a router.
  *
- * Each with*() method returns a new document and checks what it adds, so a
- * document that exists holds no rule OpenAPI 3.1 states for its paths.
+ * Each with*() method returns a new document and checks it, so a document
+ * that exists breaks none of the rules below.
  *
  * Preconditions: each path starts with "/" and writes each parameter as
  * {name}, once (OA_3802); no two paths differ only in parameter names
@@ -48,14 +48,28 @@ use KaririCode\OpenApi\Exception\PathParameterMismatchException;
  *
  * Example:
  *
- *     $document = new Document(new Info('Bookstore API', '1.0.0'))
- *         ->withServer(new Server('https://api.example.com'))
- *         ->withSchema('Book', Schema::object(['id' => Schema::integer()], required: ['id']))
- *         ->withOperation('/books/{id}', OperationMethod::Get, new Operation(
- *             operationId: 'books.show',
- *             parameters: [Parameter::path('id', Schema::integer())],
- *             responses: [200 => Response::json('The book', Schema::ref('Book'))],
- *         ));
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Core\Model\Server;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withServer(new Server('https://api.example.com'))
+ *     ->withSchema('Book', Schema::object(['id' => Schema::integer()], required: ['id']))
+ *     ->withOperation('/books/{id}', OperationMethod::Get, new Operation(
+ *         operationId: 'books.show',
+ *         parameters: [Parameter::path('id', Schema::integer())],
+ *         responses: [200 => Response::json('The book', Schema::ref('Book'))],
+ *     ));
+ *
+ * assert(str_contains(new JsonWriter(pretty: false)->write($document), '"/books/{id}":{"get"'));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, OpenAPI Object, Paths Object
  * and Path Templating; ADR-001.

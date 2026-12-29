@@ -53,8 +53,18 @@ use stdClass;
  *
  * Example:
  *
- *     $json = new JsonWriter()->write($document);
- *     file_put_contents('public/openapi.json', $json);
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'));
+ * $file = sys_get_temp_dir() . '/openapi.json';
+ * file_put_contents($file, new JsonWriter()->write($document));
+ *
+ * assert(json_decode((string) file_get_contents($file), true)['openapi'] === '3.1.2');
+ * unlink($file);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2 (field order of each object);
  * RFC 8259 (JSON); ADR-001.

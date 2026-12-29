@@ -20,8 +20,24 @@ use Attribute;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * final class HealthController
+ * {
  *     #[OA\Undocumented]
- *     public function health(): string
+ *     public function health(): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/health', [HealthController::class, 'health']);
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ * assert($document->paths === []);
+ * ```
  *
  * References: ADR-002; ADR-003.
  *

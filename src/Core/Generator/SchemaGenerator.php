@@ -49,19 +49,23 @@ use ReflectionUnionType;
  *
  * Example:
  *
- *     final readonly class Book
- *     {
- *         public function __construct(
- *             public int $id,
- *             #[OA\Property(description: 'Title as printed')]
- *             public string $title,
- *             public ?DateTimeImmutable $publishedAt = null,
- *         ) {}
- *     }
+ * ```php
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
  *
- *     $book = new SchemaGenerator()->generate(Book::class);
- *     $book->schema;      // {"$ref": "#/components/schemas/Book"}
- *     $book->components;  // ['Book' => {type: object, properties: {id, title, publishedAt}, required: [id, title]}]
+ * final readonly class Book
+ * {
+ *     public function __construct(
+ *         public int $id,
+ *         public string $title,
+ *         public ?DateTimeImmutable $publishedAt = null,
+ *     ) {}
+ * }
+ *
+ * $book = new SchemaGenerator()->generate(Book::class);
+ *
+ * assert($book->schema->references() === ['Book']);
+ * assert($book->components['Book']->keywords['required'] === ['id', 'title']);
+ * ```
  *
  * References: JSON Schema 2020-12 validation §6–§7; OpenAPI Specification
  * 3.1.2, Schema Object; ADR-002.

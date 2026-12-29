@@ -25,9 +25,29 @@ use KaririCode\OpenApi\Enum\ScalarType;
  *
  * Example:
  *
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\ParameterLocation;
+ * use KaririCode\OpenApi\Enum\ScalarType;
+ * use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * final class BookController
+ * {
  *     #[OA\Parameter('page', type: ScalarType::Integer, description: 'Page number, from 1')]
  *     #[OA\Parameter('X-Request-Id', ParameterLocation::Header)]
- *     #[OA\Parameter('status', type: BookStatus::class)]
+ *     public function index(): void {}
+ * }
+ *
+ * $router = new RouteRegistry();
+ * $router->get('/books', [BookController::class, 'index']);
+ * $document = new RouteDescriber()->describe($router, new Document(new Info('Bookstore API', '1.0.0')));
+ * $parameters = $document->paths['/books']->operations['get']->parameters;
+ * assert($parameters[0]->key() === 'query page');
+ * assert($parameters[1]->key() === 'header X-Request-Id');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Parameter Object; ADR-003.
  *

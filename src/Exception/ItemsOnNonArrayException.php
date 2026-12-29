@@ -28,7 +28,25 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new SchemaGenerator())->generate(WithItemsOnString::class);   // ItemsOnNonArrayException OA_3843
+ * ```php
+ * use KaririCode\OpenApi\Attribute as OA;
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Enum\ScalarType;
+ * use KaririCode\OpenApi\Exception\ItemsOnNonArrayException;
+ *
+ * final class Book
+ * {
+ *     #[OA\Property(items: ScalarType::String)]
+ *     public string $authors;
+ * }
+ *
+ * try {
+ *     new SchemaGenerator()->generate(Book::class);
+ * } catch (ItemsOnNonArrayException $refused) {
+ *     assert($refused->property === 'Book::$authors');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002; KaririCode Specification 4.8.1 §8.4; ADR-006,
  * ADR-007.

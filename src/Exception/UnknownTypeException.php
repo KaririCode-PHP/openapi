@@ -29,7 +29,17 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     (new SchemaGenerator())->generate('Nope');   // UnknownTypeException OA_3840
+ * ```php
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Exception\UnknownTypeException;
+ *
+ * try {
+ *     new SchemaGenerator()->generate('Invoice');
+ * } catch (UnknownTypeException $refused) {
+ *     assert($refused->type === 'Invoice');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002; KaririCode Specification 4.8.1 §8.4; ADR-006,
  * ADR-007.

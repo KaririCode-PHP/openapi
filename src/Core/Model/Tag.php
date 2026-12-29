@@ -21,7 +21,16 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     $document->withTag(new Tag('Books', 'The catalogue.'));
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Tag;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withTag(new Tag('Books', 'The catalogue.'));
+ *
+ * assert($document->tags[0]->description === 'The catalogue.');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Tag Object; ADR-001.
  *

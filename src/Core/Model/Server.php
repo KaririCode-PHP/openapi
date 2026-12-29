@@ -20,7 +20,16 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     new Server('https://api.example.com/v2', 'Production');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Server;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withServer(new Server('https://api.example.com/v2', 'Production'));
+ *
+ * assert($document->servers[0]->url === 'https://api.example.com/v2');
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Server Object; ADR-001.
  *

@@ -29,7 +29,28 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     $document->withOperation('/a/{y}', OperationMethod::Get, $operation);   // with /a/{x}: AmbiguousPathException OA_3822
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Core\Model\Parameter;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ * use KaririCode\OpenApi\Exception\AmbiguousPathException;
+ *
+ * $operation = new Operation(parameters: [Parameter::path('id', Schema::integer())]);
+ * $document = new Document(new Info('Bookstore API', '1.0.0'))
+ *     ->withOperation('/books/{id}', OperationMethod::Get, $operation);
+ *
+ * try {
+ *     $document->withOperation('/books/{isbn}', OperationMethod::Get, new Operation(
+ *         parameters: [Parameter::path('isbn', Schema::string())],
+ *     ));
+ * } catch (AmbiguousPathException $refused) {
+ *     assert($refused->path === '/books/{id}' && $refused->other === '/books/{isbn}');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Paths Object (Path Templating
  * Matching); KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

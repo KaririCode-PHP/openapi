@@ -28,6 +28,8 @@ use KaririCode\OpenApi\Tests\Support\Fixture\Http\ReportHandler;
 use KaririCode\OpenApi\Tests\Support\Fixture\Orders\Item as OrderItem;
 use KaririCode\Router\Core\RouteRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -210,12 +212,37 @@ final class RouteDescriberTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function undocumentedHandlersAreLeftOut(): void
     {
         $router = new RouteRegistry();
         $router->get('/health', [BookController::class, 'health'], 'health');
         $router->post('/cache/flush', [InternalController::class, 'flush'], 'flush');
         $router->get('/hidden', #[OA\Undocumented] static fn(): null => null, 'hidden');
+        $router->get('/report', ReportHandler::class, 'report');
+
+        self::assertSame(['/report'], array_keys(self::describe($router)->paths));
+    }
+
+    /** @return iterable<string, array{string|array{string, string}}> */
+    public static function unreadableHandlers(): iterable
+    {
+        yield 'a mistyped method of an #[Undocumented] class' => [[InternalController::class, 'flsh']];
+        yield 'a mistyped method next to an #[Undocumented] one' => [BookController::class . '::helth'];
+        yield 'a mistyped class' => [['App\\Http\\InternalControler', 'flush']];
+        yield 'an invokable class that is not loaded' => ['App\\Http\\FlushCache'];
+        yield 'a class that is not invokable' => [InternalController::class];
+        yield 'a service id' => ['cache.flush'];
+    }
+
+    /** @param string|array{string, string} $handler */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('unreadableHandlers')]
+    public function aRouteWhoseHandlerCannotBeReadIsLeftOut(string|array $handler): void
+    {
+        $router = new RouteRegistry();
+        $router->post('/cache/flush', $handler, 'flush');
         $router->get('/report', ReportHandler::class, 'report');
 
         self::assertSame(['/report'], array_keys(self::describe($router)->paths));

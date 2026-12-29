@@ -20,11 +20,17 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $json = new JsonWriter()->write($document);
- *     } catch (OpenApiException $e) {
- *         fwrite(STDERR, $e->getMessage());   // "[OA_3826] Schema reference ..."
- *     }
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Server;
+ * use KaririCode\OpenApi\Exception\OpenApiException;
+ *
+ * try {
+ *     new Server('');
+ * } catch (OpenApiException $refused) {
+ *     assert(str_starts_with($refused->getMessage(), '[OA_3800]'));
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: kariricode/exception ErrorCode; ADR-006.
  *

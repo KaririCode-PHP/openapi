@@ -5,15 +5,62 @@ All notable changes to this package are documented here. The format follows
 follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [3.2.0] — 2026-12-28
+
+### Security
+
+- `RouteDescriber` leaves out a route whose handler names no loaded class or
+  method: a mistyped one, a class name without `__invoke()`, an interface, a
+  function name or a service id. It used to describe such a route from its path,
+  so a mistyped handler published a route that `#[Undocumented]` was meant to hide.
+  This is an exception to the [compatibility promise](README.md#compatibility), for
+  security (ADR-008). `describe()` raises no error for it: after the update,
+  compare the new `openapi.json` with the last one. A route that is missing needs
+  its class and method as the handler, or its operation added with
+  `Document::withOperation()`.
+- A handler given as a closure made from a method, `$controller->show(...)`, is
+  read with its class: the `#[Tag]`s and the `#[Undocumented]` of the class count.
+  Only the attributes of the method did, so a route of an `#[Undocumented]`
+  controller was described when its handler was given that way (ADR-003).
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  The other KaririCode packages of the application have to accept 3.0 too, as `kariricode/router` does from
+  6.0.3 on; `composer update kariricode/openapi --with-all-dependencies` chooses such versions.
+- For the development of this package only: `composer security` also runs the new `fail-closed` tests, where a
+  handler that cannot be read and a document that does not resolve must end in a refusal, and the cognitive
+  complexity of a method is at most 15 by the rule of DevKit (Specification 4.10.1, E-099).
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+
+## [3.1.5] — 2026-12-20
+
+### Fixed
+
+- Keep the generated duplicate-operation regression readable by the pinned
+  Semgrep PHP parser, while retaining the attributed closure and assertions.
+
+## [3.1.4] — 2026-12-20
+
 ### Added
 
 - The OpenAPI recipe installs a PHPUnit contract test for stdout and file
   export in the generated application.
 
 ### Fixed
-
-- Keep the generated duplicate-operation regression readable by the pinned
-  Semgrep PHP parser, while retaining the attributed closure and assertions.
 
 - Report invalid OpenAPI metadata on the console error stream instead of
   mixing diagnostics with document output. The recipe tests exercise invalid
@@ -22,6 +69,17 @@ follows [Semantic Versioning](https://semver.org/).
 - The generated OpenAPI export command exits with failure instead of
   reporting success when it cannot create the output directory or write the
   complete document.
+
+## [3.1.3] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
+## [3.1.2] — 2026-12-19
+
+### Fixed
 
 - Narrow the export recipe's console output option before using it, so the
   generated application passes Psalm at level 1 without a suppression.
@@ -154,7 +212,12 @@ rewritten for KaririCode Specification 4.6.0 and OpenAPI 3.1.2.
 - ADR-001 to ADR-006, SPEC-001, the documentation index, the quality record
   QD-V460-COMPLIANCE, SECURITY.md with the threat model and the ASVS map.
 
-[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/openapi/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.5...v3.2.0
+[3.1.5]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.4...v3.1.5
+[3.1.4]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.3...v3.1.4
+[3.1.3]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.2...v3.1.3
+[3.1.2]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/KaririCode-PHP/openapi/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/KaririCode-PHP/openapi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/openapi/compare/v2.0.0...v3.0.0

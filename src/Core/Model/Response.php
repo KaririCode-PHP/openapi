@@ -20,8 +20,16 @@ use KaririCode\OpenApi\Exception\DocumentException;
  *
  * Example:
  *
- *     Response::json('The book', Schema::ref('Book'));
- *     new Response('Deleted');   // 204, no body
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Response;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ *
+ * $found = Response::json('The book', Schema::ref('Book'));
+ * $deleted = new Response('Deleted');   // a 204: no body
+ *
+ * assert(array_keys($found->content) === ['application/json']);
+ * assert($deleted->content === []);
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Response Object; ADR-001.
  *

@@ -29,7 +29,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     new RequestBody(['json' => new MediaType($schema)]);   // InvalidMediaTypeException OA_3804
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\MediaType;
+ * use KaririCode\OpenApi\Core\Model\RequestBody;
+ * use KaririCode\OpenApi\Core\Model\Schema;
+ * use KaririCode\OpenApi\Exception\InvalidMediaTypeException;
+ *
+ * try {
+ *     new RequestBody(['json' => new MediaType(Schema::string())]);
+ * } catch (InvalidMediaTypeException $refused) {
+ *     assert($refused->mediaType === 'json');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Media Type Object; RFC 6838
  * §4.2; KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.

@@ -29,7 +29,22 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * Example:
  *
- *     $document->withOperation('/books/{id}', OperationMethod::Get, new Operation());   // PathParameterMismatchException OA_3823
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\Operation;
+ * use KaririCode\OpenApi\Document;
+ * use KaririCode\OpenApi\Enum\OperationMethod;
+ * use KaririCode\OpenApi\Exception\PathParameterMismatchException;
+ *
+ * $document = new Document(new Info('Bookstore API', '1.0.0'));
+ *
+ * try {
+ *     $document->withOperation('/books/{id}', OperationMethod::Get, new Operation());
+ * } catch (PathParameterMismatchException $refused) {
+ *     assert($refused->parameter === 'id');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, Path Templating and Parameter
  * Object (in: path); KaririCode Specification 4.8.1 §8.4; ADR-006,

@@ -20,8 +20,17 @@ use KaririCode\OpenApi\Exception\InvalidLicenseException;
  *
  * Example:
  *
- *     new License('MIT', identifier: 'MIT');
- *     new License('Proprietary', url: 'https://example.com/terms');
+ * ```php
+ * use KaririCode\OpenApi\Core\Model\Info;
+ * use KaririCode\OpenApi\Core\Model\License;
+ * use KaririCode\OpenApi\Core\Writer\JsonWriter;
+ * use KaririCode\OpenApi\Document;
+ *
+ * $info = new Info('Bookstore API', '1.0.0', license: new License('MIT', identifier: 'MIT'));
+ * $json = new JsonWriter(pretty: false)->write(new Document($info));
+ *
+ * assert(str_contains($json, '"license":{"name":"MIT","identifier":"MIT"}'));
+ * ```
  *
  * References: OpenAPI Specification 3.1.2, License Object; SPDX License
  * List; ADR-001.

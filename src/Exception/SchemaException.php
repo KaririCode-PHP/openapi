@@ -29,7 +29,18 @@ namespace KaririCode\OpenApi\Exception;
  *
  * Example:
  *
- *     try { $schema = (new SchemaGenerator())->generate(Book::class); } catch (SchemaException $e) { fwrite(STDERR, $e->getMessage()); }
+ * ```php
+ * use KaririCode\OpenApi\Core\Generator\SchemaGenerator;
+ * use KaririCode\OpenApi\Exception\OaCode;
+ * use KaririCode\OpenApi\Exception\SchemaException;
+ *
+ * try {
+ *     new SchemaGenerator()->generate('Invoice');   // no such class
+ * } catch (SchemaException $refused) {
+ *     assert($refused->errorCode === OaCode::UnknownType);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-006, ADR-007.
  *
