@@ -11,9 +11,14 @@ follows [Semantic Versioning](https://semver.org/).
 ### Security
 
 - `RouteDescriber` leaves out a route whose handler names no loaded class or
-  method. It used to describe it, so a mistyped handler published a route that
-  `#[Undocumented]` was meant to hide (ADR-008). Routes that use a service id as
-  their handler leave the document too: name the class and method instead.
+  method: a mistyped one, a class name without `__invoke()`, an interface, a
+  function name or a service id. It used to describe such a route from its path,
+  so a mistyped handler published a route that `#[Undocumented]` was meant to hide.
+  This is an exception to the [compatibility promise](README.md#compatibility), for
+  security (ADR-008). `describe()` raises no error for it: after the update,
+  compare the new `openapi.json` with the last one. A route that is missing needs
+  its class and method as the handler, or its operation added with
+  `Document::withOperation()`.
 
 ### Changed
 
@@ -23,11 +28,11 @@ follows [Semantic Versioning](https://semver.org/).
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
-- `composer security` also runs the new `fail-closed` test group.
-- Adopt signed KaririCode DevKit 1.15.0 and its first-party cognitive complexity rule
-  (Specification 4.10.1, §13, E-099), replacing the abandoned dependency without
-  changing the remaining locked tools or existing quality thresholds. No runtime
-  changes.
+  The other KaririCode packages of the application have to accept 3.0 too, as `kariricode/router` does from
+  6.0.3 on; `composer update kariricode/openapi --with-all-dependencies` chooses such versions.
+- For the development of this package only: `composer security` also runs the new `fail-closed` tests, where a
+  handler that cannot be read and a document that does not resolve must end in a refusal, and the cognitive
+  complexity of a method is at most 15 by the rule of DevKit (Specification 4.10.1, E-099).
 - The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
   record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
   KaririCode DevKit 1.15.0, pinned by version and SHA-256.

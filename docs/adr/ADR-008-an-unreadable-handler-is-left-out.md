@@ -22,15 +22,24 @@ error.
   service id too, since the class behind it may carry the attribute.
 - `describe()` raises nothing for it. A new failure would stop applications
   that build their document today, which waits for a major version.
+- This is an exception to the compatibility promise (ADR-005). Within a major
+  version, a method of an `@api` type does not narrow what it accepts
+  (KaririCode Specification 4.11.0 §32.3), and that rule makes no exception for
+  security. `describe()` took such a route and described it; since 3.2.0 it
+  leaves the route out. The change does not wait for 4.0, because until then
+  documents would go on publishing routes that somebody meant to hide. The
+  exception covers these handlers: a class or a method that does not exist, the
+  name of a class without `__invoke()`, an interface, the name of a function,
+  and a service id. The README names it under Compatibility.
 
 ## Consequences
 
-- An internal route stays out of the document whatever its handler says. The
-  cost of a typing mistake is a public operation that is missing, which the
+- An internal route stays out of the document when its handler cannot be read.
+  The cost of a typing mistake is a public operation that is missing, which the
   review of the document shows.
-- The document of an application with unreadable handlers loses their routes.
-  ADR-005 lets such a change of the JSON ship in a minor release, listed in
-  the changelog.
+- The document of an application with unreadable handlers loses their routes,
+  without an error. As ADR-005 asks for a change of the JSON, it comes in a
+  minor release, and the changelog lists it and says what to do.
 - An application that routes to service ids names the class and method in the
   route, or adds the operations by hand with `Document::withOperation()`.
 
@@ -49,5 +58,6 @@ error.
 
 - ADR-003 (the attributes of a handler); ADR-005 (what a minor may change).
 - kariricode/router, `RouteEntry` (what a handler may be).
-- KaririCode Specification §24.2 (a fault in a security path ends in deny).
+- KaririCode Specification 4.11.0 §24.2 (a fault in a security path ends in
+  deny) and §32.3 (the compatibility promise).
 - OWASP ASVS 5.0.0, V13.4.5; CWE-200.

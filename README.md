@@ -109,7 +109,8 @@ which this package does not do. The routes themselves belong to
 
 - PHP ^8.4
 - `kariricode/exception` ^3.0 and `kariricode/router` ^6.0, which Composer
-  installs; only the route describer reads the router
+  installs: router 6.0.3 or later, the first that accepts Exception 3. Only the
+  route describer reads the router
 
 ## Installation
 
@@ -193,8 +194,8 @@ file_put_contents(__DIR__ . '/public/openapi.json', $json);
 `RouteDescriber` takes from each route its path, its methods and its name,
 and from the handler, a controller method, an invokable class or a
 closure, what its attributes say. A route whose handler declares nothing
-still appears, with its path parameters; one whose handler is not found does
-not.
+still appears, with its path parameters; one whose handler cannot be read, such
+as a service id, does not ([Limits](#limits)).
 
 | Attribute | On | Gives the operation |
 |---|---|---|
@@ -296,8 +297,9 @@ order, promoted properties included:
 A property is required when it has no default value, its own or its
 constructor parameter's. `#[OA\Property]` adds a JSON name, a description,
 a format, examples, bounds and a pattern; `#[OA\Component]` names and
-describes a component; `#[OA\Undocumented]` leaves a property out. A class
-that refers to itself gets a reference, not an endless descent.
+describes a component; `#[OA\Undocumented]` leaves a property out, and has no
+effect on a class that is read for its schema. A class that refers to itself
+gets a reference, not an endless descent.
 
 ```php
 use KaririCode\OpenApi\Attribute as OA;
@@ -404,19 +406,24 @@ back out while they are unchanged.
   the same status, the last one stays), and names security schemes as
   alternatives, without scopes. Response headers, several media types, OAuth
   scopes and schemes required together need an operation built by hand.
-- A route whose handler cannot be read (a mistyped class or method, a service
-  id) is left out with no error, because its `#[OA\Undocumented]` cannot be
-  read either. Name the class and method in the route, or add the operation by
-  hand ([ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md)).
+- A route whose handler cannot be read (a mistyped class or method, a class name
+  without `__invoke()`, an interface, a function name, a service id) is left out
+  with no error, because its `#[OA\Undocumented]` cannot be read either. Name the
+  class and method in the route, or add the operation by hand
+  ([ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md)).
+- PHP does not inherit attributes: a class that extends an `#[OA\Undocumented]`
+  one, and a method that overrides one, need the attribute themselves.
 - Not modelled: webhooks, callbacks, links, Example Objects, encodings,
   external documentation, server variables, parameters shared at the path
   level, specification extensions (`x-`), and components other than schemas
   and security schemes ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
 - Every `with*()` of `Document` checks the whole document again, so the cost
-  of building grows with the square of the number of operations: build the
-  document once, not on every request ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+  of building grows with the square of the number of operations, and with the
+  number of classes that each one names: build the document once, not on every
+  request ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
 - A route bound to a host or a scheme is documented under the document's
-  servers, without the binding; the fallback route is not documented
+  servers, without the binding, so two routes that differ only in it cannot
+  stand in one document (OA_3820); the fallback route is not documented
   ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 - `{p:any}` is documented as a string, although its values may hold "/",
   which OpenAPI does not allow unescaped in a path parameter; a
@@ -424,9 +431,10 @@ back out while they are unchanged.
   dialect of JSON Schema agree on common patterns, not on every one
   ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 - A PHP `array` is a JSON array; an associative array, a JSON object, needs
-  a schema written by hand. Docblock types such as `@var list<Book>` are
-  not read, and property names are written as declared or as
-  `#[OA\Property(name:)]` says ([ADR-002](docs/adr/ADR-002-schemas-from-php-types.md)).
+  a schema written by hand. Docblock types such as `@var list<Book>` and what
+  `jsonSerialize()` returns are not read, and property names are written as
+  declared or as `#[OA\Property(name:)]` says
+  ([ADR-002](docs/adr/ADR-002-schemas-from-php-types.md)).
 
 ## Architecture
 
@@ -579,7 +587,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 The 61 public types tagged `@api` are covered: within 3.x, a release does
 not remove or rename a type, a public method, a public property, a
 constant, an enum case or an attribute argument, and does not change a
-signature in a way that breaks a caller (KaririCode Specification 4.8
+signature in a way that breaks a caller (KaririCode Specification 4.11.0
 §32.3). The 4 types tagged `@internal` are implementation: other packages
 do not use them, and they may change in any release. The promise also
 covers the codes of `OaCode` and the JSON a given input produces, so a
@@ -587,6 +595,12 @@ committed openapi.json changes within 3.x only when the routes or the
 types do, or when a minor release lists a fix that changes it. Message texts
 and performance are not part of the promise
 ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
+
+There is one exception, for security. Up to 3.1.5, `RouteDescriber` described a
+route whose handler it could not read; since 3.2.0 it leaves that route out,
+because the handler may be one that `#[OA\Undocumented]` keeps out of the
+document. [ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md) names
+these handlers and says why the change did not wait for 4.0.
 
 ## Development
 

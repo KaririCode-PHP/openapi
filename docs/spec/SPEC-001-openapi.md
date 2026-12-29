@@ -208,4 +208,6 @@ ExceptionShapeTest).
 61 types are `@api`; `Text`, `JsonValue`, `Registrations` and
 `HandlerAttributes` are `@internal`. Within 3.x the API, the codes and the
 JSON a given input produces do not change, except for a fix that a minor
-release lists; messages and performance may (ADR-005).
+release lists; messages and performance may (ADR-005). 3.2.0 makes one
+exception, for security: a route whose handler cannot be read leaves the
+document (ADR-008).

@@ -26,7 +26,8 @@ use KaririCode\Router\Core\RouteRegistry;
  * holds the title, version, servers and security schemes of the API, and the
  * #[OA\...] attributes of kariricode/openapi on each handler describe its
  * operation. A route whose handler declares nothing still appears, with its
- * path parameters.
+ * path parameters; one whose handler cannot be read, such as a service id, is
+ * left out without an error.
  */
 #[AsCommand(name: 'openapi:export', description: 'Write the OpenAPI document of the routes, to public/openapi.json by default')]
 final class OpenApiExportCommand implements Command
