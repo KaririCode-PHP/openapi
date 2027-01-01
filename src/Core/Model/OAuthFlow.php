@@ -44,7 +44,7 @@ use KaririCode\OpenApi\Exception\DocumentException;
 final readonly class OAuthFlow
 {
     /**
-     * @param array<string, string> $scopes scope name => description
+     * @param array<array-key, string> $scopes scope name => description
      *
      * @throws DocumentException when a given URL or a scope name is empty
      */
@@ -59,7 +59,7 @@ final readonly class OAuthFlow
         Text::optional(value: $refreshUrl, object: 'OAuthFlow', field: 'refreshUrl');
 
         foreach (array_keys($scopes) as $scope) {
-            Text::required(value: $scope, object: 'OAuthFlow', field: 'scope name');
+            Text::required(value: (string) $scope, object: 'OAuthFlow', field: 'scope name');
         }
     }
 }

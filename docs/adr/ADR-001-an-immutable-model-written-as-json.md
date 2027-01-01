@@ -69,3 +69,10 @@ them with `json_encode`.
 - OpenAPI Specification 3.1.2, https://spec.openapis.org/oas/v3.1.2.html
 - JSON Schema 2020-12, https://json-schema.org/draft/2020-12
 - ADR-006 (exceptions and codes).
+
+## Amendment — 4.0.0 (2027-01-01): names made of digits
+
+PHP turns the array key `"404"` into an integer. The model reads such a name back as
+text, and adds to a map without renumbering it: a component, a property, a scheme, a
+scope or a header may be named so. The writer makes every map by name an object; with
+the names 0, 1 and so on `json_encode()` wrote a list, which is no valid schema.

@@ -11,6 +11,7 @@ use KaririCode\OpenApi\Attribute\RequestBody;
 use KaririCode\OpenApi\Attribute\Response;
 use KaririCode\OpenApi\Attribute\Tag;
 use KaririCode\OpenApi\Attribute\Undocumented;
+use KaririCode\OpenApi\Core\Generator\Hidden;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionFunctionAbstract;
@@ -22,11 +23,12 @@ use ReflectionMethod;
  * 'Controller::method'; on the __invoke() of an invokable class, given by
  * its name; or on a closure, one made from a method, $controller->show(...),
  * included. The class of a method adds its #[Tag]s and may be
- * #[Undocumented] as a whole.
+ * #[Undocumented] as a whole, itself or through a class it extends
+ * (Hidden).
  *
- * Preconditions: a handler that names no loaded class or no method of it
- * cannot be read, so it counts as #[Undocumented]: RouteDescriber leaves
- * its route out rather than publish one that may be internal (ADR-008).
+ * Preconditions: none. A handler that names no loaded class or no method
+ * of it is unreadable: it holds nothing, and RouteDescriber decides
+ * (ADR-008).
  *
  * Thread-safety: immutable.
  *
@@ -59,6 +61,7 @@ final readonly class HandlerAttributes
         public array $responses = [],
         public array $parameters = [],
         public array $tags = [],
+        public bool $unreadable = false,
     ) {}
 
     /**
@@ -69,15 +72,14 @@ final readonly class HandlerAttributes
         [$function, $class] = self::reflect($handler);
 
         if ($function === null) {
-            // Its #[Undocumented] cannot be read either, so it is assumed.
-            return new self(undocumented: true);
+            return new self(unreadable: true);
         }
 
         $operations = self::instances($function, Operation::class);
         $bodies = self::instances($function, RequestBody::class);
 
         return new self(
-            undocumented: self::instances($function, Undocumented::class) !== [] || ($class !== null && $class->getAttributes(Undocumented::class) !== []),
+            undocumented: self::instances($function, Undocumented::class) !== [] || ($class !== null && Hidden::method($class, $function->getName())),
             operation: $operations[0] ?? null,
             requestBody: $bodies[0] ?? null,
             responses: self::instances($function, Response::class),

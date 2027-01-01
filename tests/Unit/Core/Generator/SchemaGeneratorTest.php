@@ -20,8 +20,10 @@ use KaririCode\OpenApi\Tests\Support\Fixture\Author;
 use KaririCode\OpenApi\Tests\Support\Fixture\Book;
 use KaririCode\OpenApi\Tests\Support\Fixture\BookStatus;
 use KaririCode\OpenApi\Tests\Support\Fixture\Catalog\Item as CatalogItem;
+use KaririCode\OpenApi\Tests\Support\Fixture\Customer;
 use KaririCode\OpenApi\Tests\Support\Fixture\Hollow;
 use KaririCode\OpenApi\Tests\Support\Fixture\Node;
+use KaririCode\OpenApi\Tests\Support\Fixture\NotFound;
 use KaririCode\OpenApi\Tests\Support\Fixture\Orders\Item as OrderItem;
 use KaririCode\OpenApi\Tests\Support\Fixture\Orders\Order;
 use KaririCode\OpenApi\Tests\Support\Fixture\Priority;
@@ -39,6 +41,7 @@ use KaririCode\OpenApi\Tests\Support\Fixture\WithSuit;
 use KaririCode\OpenApi\Tests\Support\Fixture\WithUnknownItems;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -257,5 +260,39 @@ final class SchemaGeneratorTest extends TestCase
         $this->expectExceptionObject(ComponentNameTakenException::claimed('Book', Book::class, Author::class));
 
         $found->claim('Book', Author::class);
+    }
+
+    /** PHP inherits no attribute, and this is the one that keeps something private. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aPropertyThatAClassHidesStaysHiddenWhereItIsDeclaredAgain(): void
+    {
+        $generated = new SchemaGenerator()->generate(Customer::class);
+
+        self::assertSame(['city', 'name'], self::sorted(array_keys($generated->components['Customer']->keywords['properties'] ?? [])));
+    }
+
+    /** A component named by digits ended in a TypeError, because PHP holds such an array key as an integer. */
+    #[Test]
+    public function aComponentMayBeNamedByDigits(): void
+    {
+        $generated = new SchemaGenerator()->generate(NotFound::class);
+        $document = $generated->into(new Document(new Info('t', '1')));
+
+        self::assertSame('#/components/schemas/404', $generated->schema->keywords['$ref'] ?? null);
+        self::assertSame(['404'], array_map(strval(...), array_keys($document->components->schemas)));
+        self::assertSame($document, $generated->into($document));
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $names): array
+    {
+        sort($names);
+
+        return $names;
     }
 }

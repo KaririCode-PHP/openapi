@@ -14,6 +14,7 @@ use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Exception\DuplicateOperationException;
 use KaririCode\OpenApi\Exception\DuplicateOperationIdException;
 use KaririCode\OpenApi\Exception\DuplicateParameterException;
+use KaririCode\OpenApi\Exception\DuplicateResponseException;
 use KaririCode\OpenApi\Exception\EmptyTextException;
 use KaririCode\OpenApi\Exception\InvalidComponentNameException;
 use KaririCode\OpenApi\Exception\InvalidJsonValueException;
@@ -32,6 +33,7 @@ use KaririCode\OpenApi\Exception\PathParameterMismatchException;
 use KaririCode\OpenApi\Exception\UnencodableDocumentException;
 use KaririCode\OpenApi\Exception\UnknownSecuritySchemeException;
 use KaririCode\OpenApi\Exception\UnknownTypeException;
+use KaririCode\OpenApi\Exception\UnreadableHandlerException;
 use KaririCode\OpenApi\Exception\UnresolvedReferenceException;
 use KaririCode\OpenApi\Exception\UnsupportedTypeException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -62,6 +64,8 @@ use ReflectionProperty;
 #[CoversClass(AmbiguousPathException::class)]
 #[CoversClass(PathParameterMismatchException::class)]
 #[CoversClass(DuplicateParameterException::class)]
+#[CoversClass(DuplicateResponseException::class)]
+#[CoversClass(UnreadableHandlerException::class)]
 #[CoversClass(ComponentConflictException::class)]
 #[CoversClass(UnresolvedReferenceException::class)]
 #[CoversClass(UnknownSecuritySchemeException::class)]
@@ -105,6 +109,10 @@ final class NamedConstructorsTest extends TestCase
         yield 'AmbiguousPathException::between' => [static fn(): OpenApiException => AmbiguousPathException::between(path: '/books/{id}', other: '/books/{slug}'), OaCode::AmbiguousPath, Configuration::class, '[OA_3822] Paths "/books/{id}" and "/books/{slug}" differ only in parameter names, so OpenAPI reads them as one path.', ['path' => '/books/{id}', 'other' => '/books/{slug}']];
         yield 'PathParameterMismatchException::undeclared' => [static fn(): OpenApiException => PathParameterMismatchException::undeclared(path: '/books/{id}', parameter: 'id'), OaCode::PathParameterMismatch, Configuration::class, '[OA_3823] Path "/books/{id}" names the parameter "id" in its template, and an operation of it declares no path parameter of that name.', ['path' => '/books/{id}', 'parameter' => 'id']];
         yield 'PathParameterMismatchException::notInTemplate' => [static fn(): OpenApiException => PathParameterMismatchException::notInTemplate(path: '/books/{id}', parameter: 'id'), OaCode::PathParameterMismatch, Configuration::class, '[OA_3823] Path "/books/{id}" has an operation that declares the path parameter "id", which its template does not name.', ['path' => '/books/{id}', 'parameter' => 'id']];
+        yield 'DuplicateResponseException::mediaTypeTwice' => [static fn(): OpenApiException => DuplicateResponseException::mediaTypeTwice(status: 200, mediaType: 'text/csv'), OaCode::DuplicateResponse, Configuration::class, '[OA_3829] Status "200" has two bodies of "text/csv".', ['status' => '200']];
+        yield 'DuplicateResponseException::withoutBodyTwice' => [static fn(): OpenApiException => DuplicateResponseException::withoutBodyTwice(status: 204), OaCode::DuplicateResponse, Configuration::class, '[OA_3829] Status "204" has two responses without a body.', ['status' => '204']];
+        yield 'DuplicateResponseException::descriptionsDiffer' => [static fn(): OpenApiException => DuplicateResponseException::descriptionsDiffer(status: '4XX'), OaCode::DuplicateResponse, Configuration::class, '[OA_3829] Status "4XX" has two descriptions; give its responses the same one.', ['status' => '4XX']];
+        yield 'UnreadableHandlerException::ofRoute' => [static fn(): OpenApiException => UnreadableHandlerException::ofRoute(pattern: '/cache/flush'), OaCode::UnreadableHandler, Configuration::class, '[OA_3830] The handler of route "/cache/flush" names no class that can be loaded, or no method of it.', ['pattern' => '/cache/flush']];
         yield 'DuplicateParameterException::named' => [static fn(): OpenApiException => DuplicateParameterException::named(name: 'Book List', location: ParameterLocation::Query), OaCode::DuplicateParameter, Configuration::class, '[OA_3824] Parameter "Book List" in query is listed twice.', ['name' => 'Book List', 'location' => ParameterLocation::Query]];
         yield 'ComponentConflictException::schemaDefinedTwice' => [static fn(): OpenApiException => ComponentConflictException::schemaDefinedTwice(name: 'Book List'), OaCode::ComponentConflict, Configuration::class, '[OA_3825] Schema "Book List" is defined twice; a name holds one definition.', ['name' => 'Book List']];
         yield 'ComponentConflictException::securitySchemeDefinedTwice' => [static fn(): OpenApiException => ComponentConflictException::securitySchemeDefinedTwice(name: 'Book List'), OaCode::ComponentConflict, Configuration::class, '[OA_3825] Security scheme "Book List" is defined twice; a name holds one definition.', ['name' => 'Book List']];

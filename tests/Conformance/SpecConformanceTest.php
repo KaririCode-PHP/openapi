@@ -52,7 +52,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(65, self::types(), 'src/ holds the 65 types of SPEC-001 §2');
+        self::assertCount(68, self::types(), 'src/ holds the 68 types of SPEC-001 §2');
     }
 
     #[Test]
@@ -75,7 +75,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertSame(['Registrations', 'JsonValue', 'Text', 'HandlerAttributes'], $internal, 'ADR-005 lists the internal types');
+        self::assertSame(['Hidden', 'Registrations', 'JsonValue', 'Text', 'HandlerAttributes'], $internal, 'ADR-005 lists the internal types');
     }
 
     #[Test]
@@ -266,6 +266,7 @@ final class SpecConformanceTest extends TestCase
             'DuplicateOperationException',
             'DuplicateOperationIdException',
             'DuplicateParameterException',
+            'DuplicateResponseException',
             'EmptyTextException',
             'InvalidComponentNameException',
             'InvalidJsonValueException',
@@ -282,6 +283,7 @@ final class SpecConformanceTest extends TestCase
             'UnencodableDocumentException',
             'UnknownSecuritySchemeException',
             'UnknownTypeException',
+            'UnreadableHandlerException',
             'UnresolvedReferenceException',
             'UnsupportedTypeException',
         ], $exceptions, 'one final class per code (ADR-007)');

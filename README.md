@@ -37,6 +37,7 @@ coded error while it is built or written, before a tool reads it.
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
 - [Errors](#errors)
+- [Upgrading from 3.x](#upgrading-from-3x)
 - [Upgrading from 2.x](#upgrading-from-2x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -194,17 +195,19 @@ file_put_contents(__DIR__ . '/public/openapi.json', $json);
 `RouteDescriber` takes from each route its path, its methods and its name,
 and from the handler, a controller method, an invokable class or a
 closure, what its attributes say. A route whose handler declares nothing
-still appears, with its path parameters; one whose handler cannot be read, such
-as a service id, does not ([Limits](#limits)).
+still appears, with its path parameters. One whose handler cannot be read, such as
+a service id, is refused, because it may be one that `#[OA\Undocumented]` hides;
+give `RouteDescriber` a closure to leave such routes out and learn which they are
+([Limits](#limits)).
 
 | Attribute | On | Gives the operation |
 |---|---|---|
 | `#[OA\Operation]` | method, closure | summary, description, operationId, tags, deprecation, security |
 | `#[OA\Parameter]` | method, closure; repeatable | a query, header or cookie parameter; on a path parameter, its description and type |
 | `#[OA\RequestBody]` | method, closure | the body: a class, an enum or a scalar type, as a list or not |
-| `#[OA\Response]` | method, closure; repeatable | a response by status: its description and its body |
+| `#[OA\Response]` | method, closure; repeatable | a response by status: its description and its body; repeat it with the same description for another media type of the status |
 | `#[OA\Tag]` | class; repeatable | tags for every route of a controller |
-| `#[OA\Undocumented]` | class, method, closure | leaves the route out |
+| `#[OA\Undocumented]` | class, method, closure | leaves the route out, also in a class that extends the one it is on |
 
 The router's parameter types become schemas:
 
@@ -297,8 +300,9 @@ order, promoted properties included:
 A property is required when it has no default value, its own or its
 constructor parameter's. `#[OA\Property]` adds a JSON name, a description,
 a format, examples, bounds and a pattern; `#[OA\Component]` names and
-describes a component; `#[OA\Undocumented]` leaves a property out, and has no
-effect on a class that is read for its schema. A class that refers to itself
+describes a component; `#[OA\Undocumented]` leaves a property out, also where a
+class that extends the one it is on declares the property again, and has no effect on
+a class that is read for its schema. A class that refers to itself
 gets a reference, not an endless descent.
 
 ```php
@@ -402,25 +406,32 @@ back out while they are unchanged.
   handler are not read, no validation rule of another package is, and nothing
   checks that the handler answers what they say
   ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
-- An attribute gives one response per status with one media type (of two with
-  the same status, the last one stays), and names security schemes as
-  alternatives, without scopes. Response headers, several media types, OAuth
-  scopes and schemes required together need an operation built by hand.
+- The attributes name security schemes as alternatives, without scopes. Response
+  headers, the media types of a request body, OAuth scopes and schemes required
+  together need an operation built by hand.
 - A route whose handler cannot be read (a mistyped class or method, a class name
-  without `__invoke()`, an interface, a function name, a service id) is left out
-  with no error, because its `#[OA\Undocumented]` cannot be read either. Name the
-  class and method in the route, or add the operation by hand
-  ([ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md)).
-- PHP does not inherit attributes: a class that extends an `#[OA\Undocumented]`
-  one, and a method that overrides one, need the attribute themselves.
+  without `__invoke()`, an interface, a function name, a service id) is refused with
+  OA_3830, because its `#[OA\Undocumented]` cannot be read either. Name the class and
+  method in the route, or leave such routes out and say so
+  ([ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md)):
+
+  ```php
+  // illustrative — in the command that exports the document
+  $describer = new RouteDescriber(unreadable: static function (RouteEntry $route): void {
+      fwrite(STDERR, "Left out, its handler cannot be read: {$route->pattern}\n");
+  });
+  ```
+
+- Of the attributes only `#[OA\Undocumented]` is inherited, because it keeps something
+  private. Nothing takes it back: a class that extends a hidden one has no documented
+  route ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 - Not modelled: webhooks, callbacks, links, Example Objects, encodings,
   external documentation, server variables, parameters shared at the path
   level, specification extensions (`x-`), and components other than schemas
   and security schemes ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
-- Every `with*()` of `Document` checks the whole document again, so the cost
-  of building grows with the square of the number of operations, and with the
-  number of classes that each one names: build the document once, not on every
-  request ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
+- Every `with*()` of `Document` that adds something checks the whole document again, so
+  the cost of building grows with the square of the number of operations: build the
+  document once, not on every request ([ADR-001](docs/adr/ADR-001-an-immutable-model-written-as-json.md)).
 - A route bound to a host or a scheme is documented under the document's
   servers, without the binding, so two routes that differ only in it cannot
   stand in one document (OA_3820); the fallback route is not documented
@@ -444,10 +455,10 @@ back out while they are unchanged.
 | `src/Core/Model` | 19 | the OpenAPI objects, `Schema`, and the internal rules `Text` and `JsonValue` |
 | `src/Enum` | 3 | `OperationMethod`, `ParameterLocation`, `ScalarType` |
 | `src/Attribute` | 8 | `Operation`, `Parameter`, `RequestBody`, `Response`, `Tag`, `Undocumented`, `Property`, `Component` |
-| `src/Core/Generator` | 3 | `SchemaGenerator`, `GeneratedSchema`, `Registrations` |
+| `src/Core/Generator` | 4 | `SchemaGenerator`, `GeneratedSchema`, and the internal `Registrations` and `Hidden` |
 | `src/Integration/Router` | 2 | `RouteDescriber`, `HandlerAttributes`: the only code that imports kariricode/router |
 | `src/Core/Writer` | 1 | `JsonWriter` |
-| `src/Exception` | 28 | `OaCode`, `OpenApiException`, the interfaces `DocumentException` and `SchemaException`, and 24 final exceptions, one per code |
+| `src/Exception` | 30 | `OaCode`, `OpenApiException`, the interfaces `DocumentException` and `SchemaException`, and 26 final exceptions, one per code |
 | `tests` | 46 | Unit, Integration (a real router, a validated document), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
@@ -509,6 +520,8 @@ written, before any request reads it.
 | OA_3826 | `UnresolvedReferenceException` | `DocumentException` | Configuration | `named()` |
 | OA_3827 | `UnknownSecuritySchemeException` | `DocumentException` | Configuration | `named()` |
 | OA_3828 | `UnencodableDocumentException` | `DocumentException` | Configuration | `from()` |
+| OA_3829 | `DuplicateResponseException` | `DocumentException` | Configuration | `mediaTypeTwice()`, `withoutBodyTwice()`, `descriptionsDiffer()` |
+| OA_3830 | `UnreadableHandlerException` | `DocumentException` | Configuration | `ofRoute()` |
 | OA_3840 | `UnknownTypeException` | `SchemaException` | Configuration | `named()` |
 | OA_3841 | `UnsupportedTypeException` | `SchemaException` | Configuration | `forCode()`, `forClosure()`, `forIterable()`, `forObject()`, `forInterface()`, `forPureEnum()`, `forIntersection()` |
 | OA_3842 | `ComponentNameTakenException` | `SchemaException` | Configuration | `claimed()` |
@@ -527,6 +540,24 @@ try {
     echo $e->getMessage(), "\n";                     // [OA_3800] Info needs a non-empty title.
 }
 ```
+
+## Upgrading from 3.x
+
+- A route whose handler cannot be read was left out without a word and is refused now
+  (`UnreadableHandlerException`, OA_3830). Correct the handler, or give `RouteDescriber`
+  the closure `unreadable`, which receives each such route, to leave them out as 3.2 did
+  ([Limits](#limits)).
+- `#[OA\Undocumented]` holds for the classes that extend the one it is on, for the
+  methods and properties that they declare again, and for those of an interface. Routes
+  and properties that 3.x published leave the document: compare it with the one before.
+- Two `#[OA\Response]` of one status become one response with both media types. 3.x wrote
+  the last one. Two of one media type, two without a body and two with different
+  descriptions are refused (`DuplicateResponseException`, OA_3829).
+- Two `#[OA\Parameter]` of one name and place are refused (`DuplicateParameterException`,
+  OA_3824). 3.x wrote the last one.
+- The keys of the maps by name (`Components::$schemas`, `GeneratedSchema::$components`, the
+  properties of a `Schema` and others) are typed `array-key`: PHP holds a name made of
+  digits, such as `404`, as an integer. Cast a key that you read to a string.
 
 ## Upgrading from 2.x
 
@@ -584,25 +615,17 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 61 public types tagged `@api` are covered: within 3.x, a release does
+The 63 public types tagged `@api` are covered: within 4.x, a release does
 not remove or rename a type, a public method, a public property, a
 constant, an enum case or an attribute argument, and does not change a
 signature in a way that breaks a caller (KaririCode Specification 4.11.0
-§32.3). The 4 types tagged `@internal` are implementation: other packages
+§32.3). The 5 types tagged `@internal` are implementation: other packages
 do not use them, and they may change in any release. The promise also
 covers the codes of `OaCode` and the JSON a given input produces, so a
-committed openapi.json changes within 3.x only when the routes or the
+committed openapi.json changes within 4.x only when the routes or the
 types do, or when a minor release lists a fix that changes it. Message texts
 and performance are not part of the promise
 ([ADR-005](docs/adr/ADR-005-the-compatibility-promise.md)).
-
-There is one exception, for security. Up to 3.1.5, `RouteDescriber` described a
-route whose handler it could not read; since 3.2.0 it leaves that route out,
-because the handler may be one that `#[OA\Undocumented]` keeps out of the
-document. [ADR-008](docs/adr/ADR-008-an-unreadable-handler-is-left-out.md) names
-these handlers and says why the change did not wait for 4.0. The same holds for
-a closure made from a method of an `#[OA\Undocumented]` class, whose attribute
-3.1.5 did not read ([ADR-003](docs/adr/ADR-003-paths-from-the-router.md)).
 
 ## Development
 

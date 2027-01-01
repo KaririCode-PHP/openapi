@@ -11,6 +11,7 @@ use KaririCode\OpenApi\Exception\ComponentConflictException;
 use KaririCode\OpenApi\Exception\DocumentException;
 use KaririCode\OpenApi\Exception\InvalidComponentNameException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -68,5 +69,21 @@ final class ComponentsTest extends TestCase
         $this->expectExceptionObject(InvalidComponentNameException::named('a/b'));
 
         new Components()->withSecurityScheme('a/b', SecurityScheme::bearer());
+    }
+
+    /** Spreading the components into a new array numbered such names again: "404" became "0". */
+    #[Test]
+    #[Group('fail-closed')]
+    public function namesMadeOfDigitsAreKeptBesideTheOthers(): void
+    {
+        $components = new Components()
+            ->withSchema('404', Schema::string())
+            ->withSchema('Book', Schema::integer())
+            ->withSchema('500', Schema::boolean())
+            ->withSecurityScheme('7', SecurityScheme::bearer())
+            ->withSecurityScheme('key', SecurityScheme::bearer());
+
+        self::assertSame(['404', 'Book', '500'], array_map(strval(...), array_keys($components->schemas)));
+        self::assertSame(['7', 'key'], array_map(strval(...), array_keys($components->securitySchemes)));
     }
 }

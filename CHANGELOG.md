@@ -6,6 +6,36 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Several `#[OA\Response]` of one status with different media types become one response.
+  This changes the JSON of routes that have them: 3.x wrote the last one.
+
+### Changed
+
+- **Breaking:** a route whose handler cannot be read, such as a service id or a mistyped
+  method, is refused with `UnreadableHandlerException` (OA_3830). 3.2.0 left it out and
+  nothing said so. To leave such routes out, give `RouteDescriber` the closure
+  `unreadable`, which receives each of them (ADR-008).
+- **Breaking:** `#[OA\Undocumented]` holds for the classes that extend the one it is on,
+  for an overridden method or a property declared again, and for those of an interface
+  (ADR-003).
+- **Breaking:** two `#[OA\Response]` of one status with one media type, without a body or
+  with different descriptions are refused with `DuplicateResponseException` (OA_3829), and
+  two `#[OA\Parameter]` with one name and place with `DuplicateParameterException`
+  (OA_3824). Only the last one was written.
+- **Breaking:** the maps by name are typed with the key `array-key`, because PHP holds a
+  name made of digits as an integer.
+
+### Fixed
+
+- Names made of digits, such as a component `404` or a property `1`, ended in a
+  `TypeError`, and a component beside another one lost its name. An object whose
+  properties are named `0`, `1` and so on was written as a JSON list.
+- `Document::withSchema()` and `withSecurityScheme()` return the same document when
+  nothing is new, instead of checking all paths again: 300 routes that answer with the
+  same 60 classes take 0.1 seconds instead of 2.7.
+
 ## [3.2.0] — 2026-12-28
 
 ### Security

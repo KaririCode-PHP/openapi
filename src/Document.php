@@ -149,19 +149,31 @@ final readonly class Document
     }
 
     /**
+     * The document with $schema among its components, or unchanged when the same schema is.
+     *
      * @throws DocumentException when $name is not a component name, or holds another schema
      */
     public function withSchema(string $name, Schema $schema): self
     {
-        return new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components->withSchema($name, $schema), security: $this->security, tags: $this->tags);
+        return $this->withComponents($this->components->withSchema($name, $schema));
     }
 
     /**
+     * The document with $scheme among its components, or unchanged when the same scheme is.
+     *
      * @throws DocumentException when $name is not a component name, or holds another scheme
      */
     public function withSecurityScheme(string $name, SecurityScheme $scheme): self
     {
-        return new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $this->components->withSecurityScheme($name, $scheme), security: $this->security, tags: $this->tags);
+        return $this->withComponents($this->components->withSecurityScheme($name, $scheme));
+    }
+
+    /** A new document checks every path again, which costs most where many routes name the same classes. */
+    private function withComponents(Components $components): self
+    {
+        return $components === $this->components
+            ? $this
+            : new self(info: $this->info, servers: $this->servers, paths: $this->paths, components: $components, security: $this->security, tags: $this->tags);
     }
 
     /**

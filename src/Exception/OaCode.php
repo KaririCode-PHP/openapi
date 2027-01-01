@@ -71,6 +71,8 @@ enum OaCode: int implements ErrorCode
     case UnresolvedReference = 3826;
     case UnknownSecurityScheme = 3827;
     case Unencodable = 3828;
+    case DuplicateResponse = 3829;
+    case UnreadableHandler = 3830;
     case UnknownType = 3840;
     case UnsupportedType = 3841;
     case ComponentNameTaken = 3842;

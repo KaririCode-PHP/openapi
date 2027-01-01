@@ -10,7 +10,8 @@ use Attribute;
  * Leaves something out of the document: a route handler, every route of
  * a controller class, or a public property of a class SchemaGenerator
  * reads. Health checks, internal callbacks and fields a serializer drops
- * are the usual cases.
+ * are the usual cases. It holds for the classes that extend the one it is
+ * on, and for a method or a property that they declare again.
  *
  * Preconditions: none.
  *
