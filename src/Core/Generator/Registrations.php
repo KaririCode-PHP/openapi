@@ -35,10 +35,10 @@ use KaririCode\OpenApi\Exception\SchemaException;
  */
 final class Registrations
 {
-    /** @var array<string, Schema> component name => schema */
+    /** @var array<array-key, Schema> component name => schema */
     private array $components = [];
 
-    /** @var array<string, string> component name => the PHP type it came from */
+    /** @var array<array-key, string> component name => the PHP type it came from */
     private array $origins = [];
 
     /**
@@ -65,13 +65,13 @@ final class Registrations
         $this->components[$name] = $schema;
     }
 
-    /** @return array<string, Schema> */
+    /** @return array<array-key, Schema> */
     public function components(): array
     {
         return $this->components;
     }
 
-    /** @return array<string, string> */
+    /** @return array<array-key, string> */
     public function origins(): array
     {
         return $this->origins;

@@ -137,7 +137,7 @@ final readonly class JsonWriter
         foreach (array_merge(...$lists) as $requirement) {
             foreach (array_keys($requirement->schemes) as $name) {
                 if (!isset($document->components->securitySchemes[$name])) {
-                    throw UnknownSecuritySchemeException::named($name);
+                    throw UnknownSecuritySchemeException::named((string) $name);
                 }
             }
         }
@@ -262,11 +262,11 @@ final readonly class JsonWriter
     /**
      * @param array<string, PathItem> $paths
      *
-     * @return array<string, mixed>|stdClass
+     * @return array<array-key, mixed>|stdClass
      */
     private static function paths(array $paths): array|stdClass
     {
-        return self::object(array_map(self::pathItem(...), $paths));
+        return self::map(array_map(self::pathItem(...), $paths));
     }
 
     /**
@@ -296,7 +296,7 @@ final readonly class JsonWriter
             'operationId' => $operation->operationId,
             'parameters' => $operation->parameters === [] ? null : array_map(self::parameter(...), $operation->parameters),
             'requestBody' => $operation->requestBody === null ? null : self::requestBody($operation->requestBody),
-            'responses' => $operation->responses === [] ? null : array_map(self::response(...), $operation->responses),
+            'responses' => $operation->responses === [] ? null : self::map(array_map(self::response(...), $operation->responses)),
             'deprecated' => $operation->deprecated ? true : null,
             'security' => $operation->security === null ? null : array_map(self::requirement(...), $operation->security),
         ]);
@@ -324,7 +324,7 @@ final readonly class JsonWriter
     {
         return self::object([
             'description' => $body->description,
-            'content' => array_map(self::mediaType(...), $body->content),
+            'content' => self::map(array_map(self::mediaType(...), $body->content)),
             'required' => $body->required ? true : null,
         ]);
     }
@@ -336,8 +336,8 @@ final readonly class JsonWriter
     {
         return self::object([
             'description' => $response->description,
-            'headers' => $response->headers === [] ? null : array_map(self::header(...), $response->headers),
-            'content' => $response->content === [] ? null : array_map(self::mediaType(...), $response->content),
+            'headers' => $response->headers === [] ? null : self::map(array_map(self::header(...), $response->headers)),
+            'content' => $response->content === [] ? null : self::map(array_map(self::mediaType(...), $response->content)),
         ]);
     }
 
@@ -373,8 +373,8 @@ final readonly class JsonWriter
         ksort($schemes, SORT_STRING);
 
         return self::object([
-            'schemas' => $schemas === [] ? null : array_map(self::schema(...), $schemas),
-            'securitySchemes' => $schemes === [] ? null : array_map(self::securityScheme(...), $schemes),
+            'schemas' => $schemas === [] ? null : self::map(array_map(self::schema(...), $schemas)),
+            'securitySchemes' => $schemes === [] ? null : self::map(array_map(self::securityScheme(...), $schemes)),
         ]);
     }
 
@@ -390,7 +390,7 @@ final readonly class JsonWriter
             'in' => $scheme->in?->value,
             'scheme' => $scheme->scheme,
             'bearerFormat' => $scheme->bearerFormat,
-            'flows' => $scheme->flows === [] ? null : array_map(self::flow(...), $scheme->flows),
+            'flows' => $scheme->flows === [] ? null : self::map(array_map(self::flow(...), $scheme->flows)),
             'openIdConnectUrl' => $scheme->openIdConnectUrl,
         ]);
     }
@@ -404,16 +404,16 @@ final readonly class JsonWriter
             'authorizationUrl' => $flow->authorizationUrl,
             'tokenUrl' => $flow->tokenUrl,
             'refreshUrl' => $flow->refreshUrl,
-            'scopes' => $flow->scopes === [] ? new stdClass() : $flow->scopes,
+            'scopes' => self::map($flow->scopes),
         ]);
     }
 
     /**
-     * @return array<string, list<string>>|stdClass
+     * @return array<array-key, mixed>|stdClass
      */
     private static function requirement(SecurityRequirement $requirement): array|stdClass
     {
-        return $requirement->schemes === [] ? new stdClass() : $requirement->schemes;
+        return self::map($requirement->schemes);
     }
 
     /**
@@ -433,7 +433,7 @@ final readonly class JsonWriter
         }
 
         if (isset($keywords['properties'])) {
-            $written['properties'] = array_map(self::schema(...), $keywords['properties']);
+            $written['properties'] = self::map(array_map(self::schema(...), $keywords['properties']));
         }
 
         $additional = $keywords['additionalProperties'] ?? null;
@@ -478,6 +478,32 @@ final readonly class JsonWriter
         $ordered = array_replace(array_intersect_key(array_flip(self::KEYWORDS), $keywords), $keywords);
 
         return $ordered === [] ? new stdClass() : $ordered;
+    }
+
+    /**
+     * A map by name, which is a JSON object whatever the names are: PHP turns
+     * the key "0" into an integer, and json_encode() writes a list for the keys
+     * 0, 1, 2 and so on, and for none.
+     *
+     * @template T
+     *
+     * @param array<array-key, T> $map
+     *
+     * @return array<array-key, T>|stdClass
+     */
+    private static function map(array $map): array|stdClass
+    {
+        if (!array_is_list($map)) {
+            return $map;
+        }
+
+        $object = new stdClass();
+
+        foreach ($map as $name => $value) {
+            $object->{(string) $name} = $value;
+        }
+
+        return $object;
     }
 
     /**

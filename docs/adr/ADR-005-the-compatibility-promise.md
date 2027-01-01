@@ -68,3 +68,10 @@ input produces do not change.
 
 3.2.0 makes one exception to the promise, for security: a route whose handler
 cannot be read, which 3.1.5 described, leaves the document (ADR-008).
+
+## Amendment — 4.0.0 (2027-01-01)
+
+4.0.0 breaks the promise, as a major may: an unreadable handler is refused (ADR-008),
+`#[Undocumented]` is inherited, and attributes that are given twice are joined or refused
+(ADR-003). 63 types are `@api`. `Core\Generator\Hidden`, which reads that attribute, is a
+fifth `@internal` type.

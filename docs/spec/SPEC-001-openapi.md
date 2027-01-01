@@ -35,13 +35,14 @@ under `Integration\Router` (ADR-003).
 | `Core\Generator\SchemaGenerator` | final readonly | JSON Schema from a PHP type |
 | `Core\Generator\GeneratedSchema` | final readonly | the schema of a type and the components it needs; `into()` adds them to a document |
 | `Core\Generator\Registrations` | final, `@internal` | the components one `generate()` call has claimed and defined |
+| `Core\Generator\Hidden` | final readonly, `@internal` | whether `#[Undocumented]` holds for a method or a property |
 | `Integration\Router\RouteDescriber` | final readonly | a document's paths from a router's routes |
 | `Integration\Router\HandlerAttributes` | final readonly, `@internal` | the attributes read from one route handler |
 | `Core\Writer\JsonWriter` | final readonly | the document as JSON, with references and security requirements resolved |
 | `Exception\OaCode` | enum, int-backed | the codes of block 3800–3899 |
 | `Exception\OpenApiException` | interface | the marker every exception implements; `$errorCode` |
 | `Exception\DocumentException`, `SchemaException` | interface | the blocks of the model and the document, and of PHP types |
-| `Exception\EmptyTextException` … `UnsupportedTypeException` | final, Configuration family | one per code, 24 in all (§8) |
+| `Exception\EmptyTextException` … `UnsupportedTypeException` | final, Configuration family | one per code, 26 in all (§8) |
 
 ## 3. The model
 
@@ -132,7 +133,8 @@ and `integer`, `number`, `boolean`) and returns a `GeneratedSchema`.
   `pattern`, `examples`, `deprecated`, `minimum`, `maximum`, `minLength` and
   `maxLength` refine the schema; `items` gives the items of an array
   property and fails on any other (OA_3843). `#[Undocumented]` leaves the
-  property out.
+  property out, also where it is on the property of a class or an interface
+  that the class extends or implements.
 - A type that is neither built in nor loaded fails with OA_3840; callable,
   void, never, iterable, object, closures, generators, pure enums,
   intersections and interfaces fail with OA_3841.
@@ -144,8 +146,10 @@ router's order:
 
 1. **Methods.** The methods OpenAPI 3.1 describes, in the route's order; the
    HEAD of a route that also answers GET is left out. A route left with no
-   method, or whose handler or handler class carries `#[Undocumented]` or
-   cannot be read, is left out (ADR-008).
+   method is left out, and so is one whose handler carries `#[Undocumented]`,
+   or whose class does, or a class it extends or an interface it implements,
+   on itself or on the method (ADR-003). One whose handler cannot be read is
+   refused (OA_3830), or given to `$unreadable` and left out (ADR-008).
 2. **Variants.** One path template per level of the pattern: the literal
    text, and `{name}` for each parameter, shortest first.
 3. **Path parameters.** For each name of the variant: the handler's
@@ -155,7 +159,10 @@ router's order:
 4. **The operation.** Summary, description, deprecation and security from
    `#[Operation]`; tags from the class's `#[Tag]` then `#[Operation]`, each
    once; the other `#[Parameter]`s after the path parameters; the body from
-   `#[RequestBody]`; the responses from `#[Response]`, by status. A class or
+   `#[RequestBody]`; the responses from `#[Response]`, by status, several of one
+   status joined by media type. One media type twice, no body twice or two
+   descriptions fail (OA_3829), and so does a parameter given twice (OA_3824).
+   A class or
    an enum named by an attribute goes through `SchemaGenerator`, and its
    components join the document; one component name holds one PHP type
    across all routes (OA_3842).
@@ -166,7 +173,7 @@ router's order:
 A handler is read from `[Class, 'method']`, `'Class::method'`, an invokable
 class's name, or a closure, with the class when the closure is made from a
 method; one that names no loaded class or method, such as a service id, cannot
-be read and counts as `#[Undocumented]` (ADR-008).
+be read (ADR-008).
 
 ## 7. Writing
 
@@ -185,7 +192,8 @@ fraction of floats kept.
   in the order of `OperationMethod`; components sorted by name.
 - Nothing written for an absent field; `{}` for an empty map that OpenAPI
   requires as an object (`paths`, a media type without schema, OAuth
-  scopes, an empty security requirement).
+  scopes, an empty security requirement). A map by name is an object whatever
+  its names are, digits included (ADR-001).
 - Before writing: every schema reference resolves (OA_3826) and every
   security requirement names a scheme (OA_3827). Text that is not UTF-8
   fails with OA_3828.
@@ -198,7 +206,7 @@ types, 3860–3899 unused. Each code has its own final class on the
 Configuration base of kariricode/exception, whose private constructor fixes
 the code, built only by its named constructors, one per rule, which take no
 text (Specification 4.8.1 §8.4, ADR-007). `DocumentException` takes the
-failures of 3800–3828 and `SchemaException` those of 3840–3843; every
+failures of 3800–3830 and `SchemaException` those of 3840–3843; every
 exception implements `OpenApiException`. Messages state the rule and name
 the field, the path, the component or the PHP type, quoted; what varies is
 typed data on the failure (ADR-006, ADR-007; NamedConstructorsTest,
@@ -206,10 +214,7 @@ ExceptionShapeTest).
 
 ## 9. Compatibility
 
-61 types are `@api`; `Text`, `JsonValue`, `Registrations` and
-`HandlerAttributes` are `@internal`. Within 3.x the API, the codes and the
+63 types are `@api`; `Text`, `JsonValue`, `Registrations`, `Hidden` and
+`HandlerAttributes` are `@internal`. Within 4.x the API, the codes and the
 JSON a given input produces do not change, except for a fix that a minor
-release lists; messages and performance may (ADR-005). 3.2.0 makes one
-exception, for security: a route whose handler cannot be read, or whose handler
-is a closure made from a method of an `#[Undocumented]` class, leaves the
-document (ADR-003, ADR-008).
+release lists; messages and performance may (ADR-005).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Tests\Unit\Core\Writer;
 
 use JsonException;
+use KaririCode\OpenApi\Core\Model\Components;
 use KaririCode\OpenApi\Core\Model\Contact;
 use KaririCode\OpenApi\Core\Model\Header;
 use KaririCode\OpenApi\Core\Model\Info;
@@ -318,5 +319,29 @@ final class JsonWriterTest extends TestCase
                 security: [new SecurityRequirement(['key' => []])],
             ))
             ->withOperation('/books', OperationMethod::Post, new Operation(requestBody: new RequestBody(['application/json' => new MediaType(Schema::ref('Book'))], 'The book', true)));
+    }
+
+    /** PHP turns "0" into an integer key, and json_encode() writes a list for the keys 0, 1 and so on: the schema was not valid. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function everyMapIsAnObjectWhateverItsNamesAre(): void
+    {
+        $digits = Schema::object(['0' => Schema::string(), '1' => Schema::integer()], ['1']);
+        $document = new Document(
+            info: new Info('t', '1'),
+            components: new Components(
+                ['0' => $digits, '1' => Schema::ref('0')],
+                ['0' => SecurityScheme::bearer()],
+            ),
+            security: [new SecurityRequirement(['0' => []])],
+        )->withOperation('/a', OperationMethod::Get, new Operation(responses: [200 => new Response('ok', headers: ['0' => new Header(Schema::string())])]));
+
+        $json = new JsonWriter(pretty: false)->write($document);
+
+        self::assertStringContainsString('"properties":{"0":{"type":"string"},"1":{"type":"integer"}},"required":["1"]', $json);
+        self::assertStringContainsString('"schemas":{"0":{"type":"object"', $json);
+        self::assertStringContainsString('"securitySchemes":{"0":{"type":"http","scheme":"bearer"}}', $json);
+        self::assertStringContainsString('"security":[{"0":[]}]', $json);
+        self::assertStringContainsString('"headers":{"0":{"schema":{"type":"string"}}}', $json);
     }
 }

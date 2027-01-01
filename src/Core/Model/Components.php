@@ -48,8 +48,8 @@ final readonly class Components
     private const string NAME = '/\A[a-zA-Z0-9.\-_]+\z/';
 
     /**
-     * @param array<string, Schema> $schemas name => schema
-     * @param array<string, SecurityScheme> $securitySchemes name => scheme
+     * @param array<array-key, Schema> $schemas name => schema; PHP holds a name made of digits as an integer
+     * @param array<array-key, SecurityScheme> $securitySchemes name => scheme
      *
      * @throws DocumentException when a name is not a component name
      */
@@ -58,8 +58,8 @@ final readonly class Components
         public array $securitySchemes = [],
     ) {
         foreach ([...array_keys($schemas), ...array_keys($securitySchemes)] as $name) {
-            if (preg_match(self::NAME, $name) !== 1) {
-                throw InvalidComponentNameException::named($name);
+            if (preg_match(self::NAME, (string) $name) !== 1) {
+                throw InvalidComponentNameException::named((string) $name);
             }
         }
     }
@@ -69,11 +69,15 @@ final readonly class Components
      */
     public function withSchema(string $name, Schema $schema): self
     {
-        if (!isset($this->schemas[$name])) {
-            return new self([...$this->schemas, $name => $schema], $this->securitySchemes);
+        if (isset($this->schemas[$name])) {
+            return $this->schemas[$name] == $schema ? $this : throw ComponentConflictException::schemaDefinedTwice($name);
         }
 
-        return $this->schemas[$name] == $schema ? $this : throw ComponentConflictException::schemaDefinedTwice($name);
+        // Not spread into a new array: that numbers the names made of digits again, which PHP holds as integers
+        $schemas = $this->schemas;
+        $schemas[$name] = $schema;
+
+        return new self($schemas, $this->securitySchemes);
     }
 
     /**
@@ -81,10 +85,13 @@ final readonly class Components
      */
     public function withSecurityScheme(string $name, SecurityScheme $scheme): self
     {
-        if (!isset($this->securitySchemes[$name])) {
-            return new self($this->schemas, [...$this->securitySchemes, $name => $scheme]);
+        if (isset($this->securitySchemes[$name])) {
+            return $this->securitySchemes[$name] == $scheme ? $this : throw ComponentConflictException::securitySchemeDefinedTwice($name);
         }
 
-        return $this->securitySchemes[$name] == $scheme ? $this : throw ComponentConflictException::securitySchemeDefinedTwice($name);
+        $schemes = $this->securitySchemes;
+        $schemes[$name] = $scheme;
+
+        return new self($this->schemas, $schemes);
     }
 }

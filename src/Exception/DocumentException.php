@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\OpenApi\Exception;
 
 // ── Exception: DocumentException ─────────────────────────────────────
-// An OpenAPI document built wrong (codes 3800–3828).
+// An OpenAPI document built wrong (codes 3800–3830).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -18,7 +18,8 @@ namespace KaririCode\OpenApi\Exception;
  * Implemented by the final failures AmbiguousPathException (OA_3822),
  * ComponentConflictException (OA_3825), DuplicateOperationException
  * (OA_3820), DuplicateOperationIdException (OA_3821),
- * DuplicateParameterException (OA_3824), EmptyTextException (OA_3800),
+ * DuplicateParameterException (OA_3824), DuplicateResponseException
+ * (OA_3829), EmptyTextException (OA_3800),
  * InvalidComponentNameException (OA_3801), InvalidJsonValueException
  * (OA_3808), InvalidLicenseException (OA_3809), InvalidMediaTypeException
  * (OA_3804), InvalidMethodException (OA_3810), InvalidParameterException
@@ -26,8 +27,8 @@ namespace KaririCode\OpenApi\Exception;
  * (OA_3807), InvalidSecuritySchemeException (OA_3806),
  * InvalidStatusCodeException (OA_3803), PathParameterMismatchException
  * (OA_3823), UnencodableDocumentException (OA_3828),
- * UnknownSecuritySchemeException (OA_3827), UnresolvedReferenceException
- * (OA_3826). Since 3.0.0 it is an interface: each failure is its own final
+ * UnknownSecuritySchemeException (OA_3827), UnreadableHandlerException
+ * (OA_3830), UnresolvedReferenceException (OA_3826). Since 3.0.0 it is an interface: each failure is its own final
  * class (ADR-007), and a catch of this name keeps working.
  *
  * Preconditions: implemented only by the final exceptions of this

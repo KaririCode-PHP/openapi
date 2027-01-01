@@ -82,7 +82,7 @@ final readonly class Schema
      *     minItems?: int,
      *     maxItems?: int,
      *     uniqueItems?: true,
-     *     properties?: non-empty-array<string, Schema>,
+     *     properties?: non-empty-array<array-key, Schema>,
      *     required?: non-empty-list<string>,
      *     additionalProperties?: bool|Schema,
      *     allOf?: non-empty-list<Schema>,
@@ -135,7 +135,7 @@ final readonly class Schema
     /**
      * An object with the given properties, in that order.
      *
-     * @param array<string, Schema> $properties
+     * @param array<array-key, Schema> $properties name => schema; PHP holds a name made of digits as an integer
      * @param list<string> $required names of $properties a value must carry
      *
      * @throws DocumentException when $required names a property $properties does not define
@@ -145,7 +145,7 @@ final readonly class Schema
         $schema = new self(['type' => ['object']]);
 
         foreach ($properties as $name => $property) {
-            $schema = $schema->withProperty($name, $property);
+            $schema = $schema->withProperty((string) $name, $property);
         }
 
         foreach ($required as $name) {
@@ -611,7 +611,7 @@ final readonly class Schema
      *     minItems?: int,
      *     maxItems?: int,
      *     uniqueItems?: true,
-     *     properties?: non-empty-array<string, Schema>,
+     *     properties?: non-empty-array<array-key, Schema>,
      *     required?: non-empty-list<string>,
      *     additionalProperties?: bool|Schema,
      *     allOf?: non-empty-list<Schema>,

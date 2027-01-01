@@ -14,18 +14,27 @@ use KaririCode\OpenApi\Core\Model\RequestBody;
 use KaririCode\OpenApi\Core\Model\Response;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Core\Model\SecurityRequirement;
+use KaririCode\OpenApi\Core\Model\SecurityScheme;
 use KaririCode\OpenApi\Core\Model\Server;
 use KaririCode\OpenApi\Document;
 use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Enum\ScalarType;
 use KaririCode\OpenApi\Exception\AmbiguousPathException;
 use KaririCode\OpenApi\Exception\ComponentNameTakenException;
+use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateParameterException;
+use KaririCode\OpenApi\Exception\DuplicateResponseException;
+use KaririCode\OpenApi\Exception\UnreadableHandlerException;
 use KaririCode\OpenApi\Integration\Router\RouteDescriber;
+use KaririCode\OpenApi\Tests\Support\Fixture\Book;
 use KaririCode\OpenApi\Tests\Support\Fixture\Catalog\Item as CatalogItem;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\BookController;
+use KaririCode\OpenApi\Tests\Support\Fixture\Http\ExtendsHidden;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\InternalController;
+use KaririCode\OpenApi\Tests\Support\Fixture\Http\OverridesHidden;
 use KaririCode\OpenApi\Tests\Support\Fixture\Http\ReportHandler;
 use KaririCode\OpenApi\Tests\Support\Fixture\Orders\Item as OrderItem;
+use KaririCode\Router\Core\RouteEntry;
 use KaririCode\Router\Core\RouteRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -239,13 +248,142 @@ final class RouteDescriberTest extends TestCase
     #[Test]
     #[Group('fail-closed')]
     #[DataProvider('unreadableHandlers')]
-    public function aRouteWhoseHandlerCannotBeReadIsLeftOut(string|array $handler): void
+    public function aRouteWhoseHandlerCannotBeReadIsRefused(string|array $handler): void
     {
         $router = new RouteRegistry();
-        $router->post('/cache/flush', $handler, 'flush');
         $router->get('/report', ReportHandler::class, 'report');
+        $router->post('/cache/flush', $handler, 'flush');
 
-        self::assertSame(['/report'], array_keys(self::describe($router)->paths));
+        $this->expectExceptionObject(UnreadableHandlerException::ofRoute('/cache/flush'));
+
+        self::describe($router);
+    }
+
+    /** It left the document and nothing said so: an export without any path ended with success. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function theCallerCanTakeTheRoutesThatCannotBeRead(): void
+    {
+        $router = new RouteRegistry();
+        $router->post('/cache/flush', 'cache.flush', 'flush');
+        $router->get('/health', [BookController::class, 'health'], 'health');
+        $router->get('/report', ReportHandler::class, 'report');
+        $router->route(['COPY'], '/webdav', 'webdav.copy');
+        /** @var \ArrayObject<int, string|null> $left */
+        $left = new \ArrayObject();
+
+        $document = new RouteDescriber(unreadable: static function (RouteEntry $route) use ($left): void {
+            $left[] = $route->name;
+        })->describe($router, new Document(new Info('t', '1')));
+
+        self::assertSame(['/report'], array_keys($document->paths));
+        self::assertSame(['flush'], $left->getArrayCopy(), 'not one that is hidden, nor one whose method OpenAPI does not describe');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function whatAClassHidesAClassThatExtendsItDoesNotPublish(): void
+    {
+        $router = new RouteRegistry();
+        $router->get('/hidden-class', [ExtendsHidden::class, 'flush']);
+        $router->get('/own-method-of-it', [ExtendsHidden::class, 'own']);
+        $router->get('/hidden-method', [OverridesHidden::class, 'health']);
+        $router->get('/hidden-in-the-interface', [OverridesHidden::class, 'probe']);
+        $router->get('/closure', new OverridesHidden()->health(...));
+        $router->get('/shown', [OverridesHidden::class, 'show']);
+
+        self::assertSame(['/shown'], array_keys(self::describe($router)->paths));
+    }
+
+    // ── What is given twice ──────────────────────────────────────────────
+
+    /** Only the last one was written. */
+    #[Test]
+    public function theMediaTypesOfOneStatusBecomeOneResponse(): void
+    {
+        $router = new RouteRegistry();
+        $router->get(
+            '/orders/{id:int}',
+            #[OA\Response(200, 'The order', Book::class)]
+            #[OA\Response(404, 'No such order')]
+            #[OA\Response(200, 'The order', ScalarType::String, contentType: 'text/csv')]
+            static fn(int $id): null => null,
+        );
+
+        $responses = self::describe($router)->paths['/orders/{id}']->operations['get']->responses;
+
+        self::assertSame([200, 404], array_keys($responses));
+        self::assertEquals(new Response('The order', [
+            'application/json' => new MediaType(Schema::ref('Book')),
+            'text/csv' => new MediaType(Schema::string()),
+        ]), $responses[200]);
+    }
+
+    /** @return iterable<string, array{\Closure, DocumentException}> */
+    public static function attributesThatClash(): iterable
+    {
+        yield 'two bodies of one media type' => [
+            #[OA\Response(200, 'The order', Book::class)]
+            #[OA\Response(200, 'The order', ScalarType::String)]
+            static fn(): null => null,
+            DuplicateResponseException::mediaTypeTwice(200, 'application/json'),
+        ];
+        yield 'two responses without a body' => [
+            #[OA\Response('default', 'An error')]
+            #[OA\Response('default', 'An error')]
+            static fn(): null => null,
+            DuplicateResponseException::withoutBodyTwice('default'),
+        ];
+        yield 'two descriptions' => [
+            #[OA\Response('4XX', 'No such order')]
+            #[OA\Response('4XX', 'The order is closed', ScalarType::String)]
+            static fn(): null => null,
+            DuplicateResponseException::descriptionsDiffer('4XX'),
+        ];
+        yield 'two query parameters of one name' => [
+            #[OA\Parameter('page', type: ScalarType::Integer)]
+            #[OA\Parameter('page')]
+            static fn(): null => null,
+            DuplicateParameterException::named('page', ParameterLocation::Query),
+        ];
+        yield 'two descriptions of one path parameter' => [
+            #[OA\Parameter('id', ParameterLocation::Path, ScalarType::Integer)]
+            #[OA\Parameter('id', ParameterLocation::Path)]
+            static fn(): null => null,
+            DuplicateParameterException::named('id', ParameterLocation::Path),
+        ];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('attributesThatClash')]
+    public function whatCannotStandTogetherIsRefused(\Closure $handler, \Exception $refusal): void
+    {
+        $router = new RouteRegistry();
+        $router->get('/orders/{id}', $handler);
+
+        $this->expectExceptionObject($refusal);
+
+        self::describe($router);
+    }
+
+    #[Test]
+    public function aBodyJoinsAResponseOfItsStatusWithoutOne(): void
+    {
+        $router = new RouteRegistry();
+        $router->get('/a', #[OA\Response(200, 'Done')] #[OA\Response(200, 'Done', ScalarType::String)] static fn(): null => null);
+
+        self::assertEquals([200 => Response::json('Done', Schema::string())], self::describe($router)->paths['/a']->operations['get']->responses);
+    }
+
+    /** 300 routes that answer with the same 60 classes took 10 seconds. */
+    #[Test]
+    public function aClassThatIsThereAlreadyDoesNotBuildTheDocumentAgain(): void
+    {
+        $document = new Document(new Info('t', '1'))->withSchema('Book', Schema::object(['title' => Schema::string()]))->withSecurityScheme('key', SecurityScheme::bearer());
+
+        self::assertSame($document, $document->withSchema('Book', Schema::object(['title' => Schema::string()])));
+        self::assertSame($document, $document->withSecurityScheme('key', SecurityScheme::bearer()));
     }
 
     #[Test]

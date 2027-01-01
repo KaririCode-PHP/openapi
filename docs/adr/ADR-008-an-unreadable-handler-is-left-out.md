@@ -61,3 +61,16 @@ error.
 - KaririCode Specification 4.11.0 §24.2 (a fault in a security path ends in
   deny) and §32.3 (the compatibility promise).
 - OWASP ASVS 5.0.0, V13.4.5; CWE-200.
+
+## Amendment — 4.0.0 (2027-01-01): an unreadable handler is refused
+
+- `describe()` throws `UnreadableHandlerException` (OA_3830), which names the pattern of
+  the route. It is the answer that this record kept for the next major version: a route
+  that left the document with no word was found only by who compared the two, and an
+  export without any path ended with success.
+- `RouteDescriber` takes a closure, `$unreadable`, that receives each such route. With
+  it the routes stay out of the document, as in 3.2.0, and the caller learns which they
+  are: a console command writes them to its error stream. An application whose
+  container resolves service ids uses it.
+- A route that has no method OpenAPI can describe is not reported: it would be left out
+  with a handler that can be read, too.

@@ -52,7 +52,7 @@ write, and produces a document that others read. It defends four things:
 
 | Threat | Defence |
 |---|---|
-| The description reveals what should stay private: an internal route, an admin operation, a field such as a password hash (CWE-200) | only routes the router serves and public properties are read; `#[Undocumented]` leaves out a handler, every route of a controller, or a property; a route whose handler cannot be read is left out, since it may carry the attribute (ADR-008) |
+| The description reveals what should stay private: an internal route, an admin operation, a field such as a password hash (CWE-200) | only routes the router serves and public properties are read; `#[Undocumented]` leaves out a handler, every route of a controller, or a property; the attribute also holds for the classes that extend the one it is on (ADR-003); a route whose handler cannot be read is refused, since it may carry the attribute (ADR-008) |
 | A document that a tool misreads: a client generated against a reference that does not exist, a path parameter that is not required | each object checks the rules of OpenAPI 3.1.2 when it is built; references and security requirements resolve before the JSON is written (OA_3826, OA_3827) |
 | A class that refers to itself sends the generator into an endless descent | a component name is claimed before its schema is built, and a second visit yields a reference (ADR-002) |
 | Text that breaks the JSON or changes it: invalid UTF-8, a value with no JSON form | values are checked when they enter the model (OA_3808); invalid UTF-8 fails when written (OA_3828) instead of being replaced |
@@ -80,7 +80,7 @@ and V13.
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
 | V1.2.3 output encoding or escaping is used when JSON is built | 1 | `JsonWriter` builds arrays and leaves the JSON to `json_encode()`: no text or name can end its string, and one that is not UTF-8 is refused (OA_3828) | escape the document for HTML before writing it into a page | `JsonWriterTest::aTextCannotLeaveItsJsonString`, `JsonWriterTest::aTextThatIsNotUtf8IsRefused` |
-| V13.4.5 documentation and monitoring endpoints are not exposed unless intended | 2 | documents only the routes and the public properties it is given, and leaves out what `#[Undocumented]` marks and what it cannot read | serve the document only where it is intended, behind the API's own access control or not in production | `RouteDescriberTest::undocumentedHandlersAreLeftOut`, `RouteDescriberTest::aRouteWhoseHandlerCannotBeReadIsLeftOut`, `SchemaGeneratorTest::aClassBecomesAReferenceToTheComponentsItNeeds`, `SchemaGeneratorTest::aClassThatRefersToItselfGetsAReferenceAndOnlyPublicInstanceProperties` |
+| V13.4.5 documentation and monitoring endpoints are not exposed unless intended | 2 | documents only the routes and the public properties it is given, and leaves out what `#[Undocumented]` marks, also in a class that extends the marked one, and refuses a handler that it cannot read | serve the document only where it is intended, behind the API's own access control or not in production | `RouteDescriberTest::undocumentedHandlersAreLeftOut`, `RouteDescriberTest::whatAClassHidesAClassThatExtendsItDoesNotPublish`, `RouteDescriberTest::aRouteWhoseHandlerCannotBeReadIsRefused`, `SchemaGeneratorTest::aClassBecomesAReferenceToTheComponentsItNeeds`, `SchemaGeneratorTest::aClassThatRefersToItselfGetsAReferenceAndOnlyPublicInstanceProperties` |
 
 ## Supply chain
 

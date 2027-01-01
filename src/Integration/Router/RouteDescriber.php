@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\OpenApi\Integration\Router;
 
+use Closure;
 use KaririCode\OpenApi\Attribute\Parameter as ParameterAttribute;
 use KaririCode\OpenApi\Attribute\RequestBody as RequestBodyAttribute;
 use KaririCode\OpenApi\Attribute\Response as ResponseAttribute;
@@ -22,7 +23,10 @@ use KaririCode\OpenApi\Enum\ParameterLocation;
 use KaririCode\OpenApi\Enum\ScalarType;
 use KaririCode\OpenApi\Exception\ComponentNameTakenException;
 use KaririCode\OpenApi\Exception\DocumentException;
+use KaririCode\OpenApi\Exception\DuplicateParameterException;
+use KaririCode\OpenApi\Exception\DuplicateResponseException;
 use KaririCode\OpenApi\Exception\SchemaException;
+use KaririCode\OpenApi\Exception\UnreadableHandlerException;
 use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Core\RouteEntry;
 use KaririCode\Router\Enum\RouteParameterType;
@@ -48,16 +52,17 @@ use KaririCode\Router\ValueObject\RoutePattern;
  * first: /archive[/{year:int}] gives /archive and /archive/{year}. The HEAD
  * that the router adds to a GET route is left out; a method OpenAPI 3.1
  * cannot describe, such as a gRPC call, is left out; a handler marked
- * #[Undocumented] is left out (ADR-003), and so is one whose class or
- * method is not found, a service id included, since the attribute cannot be
- * read there (ADR-008).
+ * #[Undocumented], itself or through a class it extends, is left out
+ * (ADR-003). One whose class or method is not found, a service id included,
+ * may be marked and cannot be read: its route is refused, or left out and
+ * given to $unreadable when that is set (ADR-008).
  *
  * Preconditions: the routes form a valid document: no two paths that
  * differ only in parameter names (OA_3822), unique route names, or names
- * given in #[Operation(operationId:)] (OA_3821), and one class per
- * component name across all routes (OA_3842). A route left out for its
- * handler raises no error: compare the document with the routes when an
- * operation is missing.
+ * given in #[Operation(operationId:)] (OA_3821), one class per component
+ * name across all routes (OA_3842), one body per media type of a status
+ * (OA_3829), and handlers that can be read (OA_3830) unless $unreadable
+ * takes the others.
  *
  * Thread-safety: immutable; describe() keeps its state in locals.
  *
@@ -96,8 +101,13 @@ use KaririCode\Router\ValueObject\RoutePattern;
  */
 final readonly class RouteDescriber
 {
+    /**
+     * @param (Closure(RouteEntry): void)|null $unreadable receives each route whose handler cannot be read, which then
+     *                                                     stays out of the document; without it such a route is refused
+     */
     public function __construct(
         private SchemaGenerator $schemas = new SchemaGenerator(),
+        private ?Closure $unreadable = null,
     ) {}
 
     /**
@@ -119,9 +129,9 @@ final readonly class RouteDescriber
     }
 
     /**
-     * @param array<string, string> $origins component name => the PHP type it came from, over all routes
+     * @param array<array-key, string> $origins component name => the PHP type it came from, over all routes
      *
-     * @return array{Document, array<string, string>}
+     * @return array{Document, array<array-key, string>}
      *
      * @throws DocumentException when the route breaks a rule of the document
      * @throws SchemaException when a type the handler names has no JSON Schema
@@ -131,7 +141,7 @@ final readonly class RouteDescriber
         $attributes = HandlerAttributes::of($route->handler);
         $methods = self::methods($route->methods);
 
-        if ($attributes->undocumented || $methods === []) {
+        if ($attributes->undocumented || $methods === [] || $this->leavesOut($route, $attributes)) {
             return [$document, $origins];
         }
 
@@ -159,6 +169,26 @@ final readonly class RouteDescriber
         }
 
         return [$document, $origins];
+    }
+
+    /**
+     * Whether the handler cannot be read and $unreadable took the route.
+     *
+     * @throws DocumentException when nothing takes it
+     */
+    private function leavesOut(RouteEntry $route, HandlerAttributes $attributes): bool
+    {
+        if (!$attributes->unreadable) {
+            return false;
+        }
+
+        if ($this->unreadable === null) {
+            throw UnreadableHandlerException::ofRoute($route->pattern);
+        }
+
+        ($this->unreadable)($route);
+
+        return true;
     }
 
     /**
@@ -214,12 +244,18 @@ final readonly class RouteDescriber
      * @param list<Parameter> $declared the handler's parameters
      *
      * @return list<Parameter> the path parameters of the variant, then the handler's others
+     *
+     * @throws DocumentException when the handler declares one twice
      */
     private static function withPathParameters(RoutePattern $pattern, array $names, array $declared): array
     {
         $byKey = [];
 
         foreach ($declared as $parameter) {
+            if (isset($byKey[$parameter->key()])) {
+                throw DuplicateParameterException::named($parameter->name, $parameter->in);
+            }
+
             $byKey[$parameter->key()] = $parameter;
         }
 
@@ -302,10 +338,37 @@ final readonly class RouteDescriber
             $content = $attribute->type === null
                 ? []
                 : [$attribute->contentType => new MediaType($this->body(type: $attribute->type, list: $attribute->list, generated: $generated))];
-            $responses[$attribute->status] = new Response($attribute->description, $content);
+            $first = $responses[$attribute->status] ?? null;
+            $responses[$attribute->status] = $first === null
+                ? new Response($attribute->description, $content)
+                : self::joined(attribute: $attribute, first: $first, content: $content);
         }
 
         return $responses;
+    }
+
+    /**
+     * The response of a status with one more media type.
+     *
+     * @param array<string, MediaType> $content
+     *
+     * @throws DocumentException when one response cannot hold both
+     */
+    private static function joined(ResponseAttribute $attribute, Response $first, array $content): Response
+    {
+        if ($attribute->description !== $first->description) {
+            throw DuplicateResponseException::descriptionsDiffer($attribute->status);
+        }
+
+        if ($content === [] && $first->content === []) {
+            throw DuplicateResponseException::withoutBodyTwice($attribute->status);
+        }
+
+        $twice = array_key_first(array_intersect_key($content, $first->content));
+
+        return $twice === null
+            ? new Response($first->description, [...$first->content, ...$content])
+            : throw DuplicateResponseException::mediaTypeTwice($attribute->status, $twice);
     }
 
     /**
@@ -372,9 +435,9 @@ final readonly class RouteDescriber
 
     /**
      * @param list<GeneratedSchema> $generated
-     * @param array<string, string> $origins
+     * @param array<array-key, string> $origins
      *
-     * @return array{Document, array<string, string>}
+     * @return array{Document, array<array-key, string>}
      *
      * @throws SchemaException when two PHP types claim one component name
      * @throws DocumentException when the document already holds another schema under a name
@@ -386,7 +449,7 @@ final readonly class RouteDescriber
                 $owner = $origins[$name] ?? $type;
 
                 if ($owner !== $type) {
-                    throw ComponentNameTakenException::claimed(name: $name, owner: $owner, type: $type);
+                    throw ComponentNameTakenException::claimed(name: (string) $name, owner: $owner, type: $type);
                 }
 
                 $origins[$name] = $type;

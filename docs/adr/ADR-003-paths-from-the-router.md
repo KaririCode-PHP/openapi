@@ -74,3 +74,16 @@ the method, as the pair of class and method is: the `#[Tag]`s and the
 such a route now leaves the document belongs to the exception that ADR-008 makes
 to the compatibility promise, for the same reason. An anonymous closure belongs to
 no class and is read from its own attributes, as before.
+
+## Amendment — 4.0.0 (2027-01-01): an inherited #[Undocumented], and nothing lost
+
+- `#[Undocumented]` counts on the class of the handler, on the classes it extends and the
+  interfaces it implements, and on the method in each of them. PHP inherits no attribute,
+  and the others still are not: a summary or a response describes one method. This one
+  keeps something private, and a class that extended an internal controller published all
+  of its routes. The same holds for a property (ADR-002).
+- Several `#[Response]` of one status become one response with a media type each, in the
+  order given. Of two, only the last one was written. What one response cannot hold is
+  refused with OA_3829: one media type twice, no body twice, and two descriptions.
+- Two `#[Parameter]` with one name and place are refused with OA_3824, as `Operation`
+  refuses them. Of two, only the last one was written.

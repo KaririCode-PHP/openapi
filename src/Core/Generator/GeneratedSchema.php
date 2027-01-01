@@ -55,8 +55,8 @@ use KaririCode\OpenApi\Exception\DocumentException;
 final readonly class GeneratedSchema
 {
     /**
-     * @param array<string, Schema> $components name => schema
-     * @param array<string, string> $origins name => the PHP type it came from
+     * @param array<array-key, Schema> $components name => schema; PHP holds a name made of digits as an integer
+     * @param array<array-key, string> $origins name => the PHP type it came from
      */
     public function __construct(
         public Schema $schema,
@@ -72,7 +72,7 @@ final readonly class GeneratedSchema
     public function into(Document $document): Document
     {
         foreach ($this->components as $name => $schema) {
-            $document = $document->withSchema($name, $schema);
+            $document = $document->withSchema((string) $name, $schema);
         }
 
         return $document;

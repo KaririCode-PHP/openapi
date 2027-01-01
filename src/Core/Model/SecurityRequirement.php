@@ -49,7 +49,7 @@ use KaririCode\OpenApi\Exception\DocumentException;
 final readonly class SecurityRequirement
 {
     /**
-     * @param array<string, list<string>> $schemes scheme name => scopes
+     * @param array<array-key, list<string>> $schemes scheme name => scopes
      *
      * @throws DocumentException when a scheme name or a scope is empty
      */
@@ -57,7 +57,7 @@ final readonly class SecurityRequirement
         public array $schemes = [],
     ) {
         foreach ($schemes as $name => $scopes) {
-            Text::required(value: $name, object: 'SecurityRequirement', field: 'scheme name');
+            Text::required(value: (string) $name, object: 'SecurityRequirement', field: 'scheme name');
 
             foreach ($scopes as $scope) {
                 Text::required(value: $scope, object: 'SecurityRequirement', field: 'scope');

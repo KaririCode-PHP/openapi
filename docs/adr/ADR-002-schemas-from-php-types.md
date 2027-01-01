@@ -62,3 +62,9 @@ format, bounds, the items of an array, an attribute can.
 - OpenAPI Specification 3.1.2, Schema Object and Components Object.
 - ADR-001 (the model), ADR-003 (the describer reads the generator's
   components).
+
+## Amendment — 4.0.0 (2027-01-01): a hidden property stays hidden
+
+A property that `#[Undocumented]` leaves out stays out where a class that extends the one
+it is on, or implements the interface it is on, declares it again. PHP does not inherit
+the attribute, so such a class published it.

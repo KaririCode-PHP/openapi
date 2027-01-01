@@ -79,16 +79,18 @@ final class HandlerAttributesTest extends TestCase
         self::assertTrue(HandlerAttributes::of([InternalController::class, 'flush'])->undocumented);
         self::assertTrue(HandlerAttributes::of(#[OA\Undocumented] static fn(): null => null)->undocumented);
         self::assertFalse(HandlerAttributes::of(static fn(): null => null)->undocumented);
+        self::assertFalse(HandlerAttributes::of([BookController::class, 'health'])->unreadable);
     }
 
     #[Test]
     #[Group('fail-closed')]
-    public function aHandlerThatCannotBeReadCountsAsUndocumented(): void
+    public function aHandlerThatCannotBeReadSaysSoAndHoldsNothing(): void
     {
         foreach ([['No\\Such\\Controller', 'show'], [BookController::class, 'missing'], 'No\\Such\\Handler', 'App\\Handler@show', BookController::class . '::index::extra', 'books.show'] as $handler) {
             $attributes = HandlerAttributes::of($handler);
 
-            self::assertTrue($attributes->undocumented, 'its #[Undocumented] cannot be read, so it is assumed');
+            self::assertTrue($attributes->unreadable);
+            self::assertFalse($attributes->undocumented);
             self::assertNull($attributes->operation);
             self::assertNull($attributes->requestBody);
             self::assertSame([[], [], []], [$attributes->responses, $attributes->parameters, $attributes->tags]);

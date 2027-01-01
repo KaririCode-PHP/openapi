@@ -41,7 +41,7 @@ final readonly class Response
 {
     /**
      * @param array<string, MediaType> $content media type => its schema
-     * @param array<string, Header> $headers header name => header
+     * @param array<array-key, Header> $headers header name => header
      *
      * @throws DocumentException when the description or a header name is empty, or a content key is not a media type
      */
@@ -54,7 +54,7 @@ final readonly class Response
         MediaType::check($content);
 
         foreach (array_keys($headers) as $name) {
-            Text::required(value: $name, object: 'Response', field: 'header name');
+            Text::required(value: (string) $name, object: 'Response', field: 'header name');
         }
     }
 

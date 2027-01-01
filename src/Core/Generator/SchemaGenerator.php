@@ -9,7 +9,6 @@ use Closure;
 use DateTimeInterface;
 use KaririCode\OpenApi\Attribute\Component;
 use KaririCode\OpenApi\Attribute\Property;
-use KaririCode\OpenApi\Attribute\Undocumented;
 use KaririCode\OpenApi\Core\Model\Schema;
 use KaririCode\OpenApi\Enum\ScalarType;
 use KaririCode\OpenApi\Exception\DocumentException;
@@ -31,7 +30,8 @@ use ReflectionUnionType;
  * backed enum becomes an enum component; a scalar, an array, a nullable or
  * a union type becomes the matching schema; DateTimeInterface becomes a
  * date-time string. #[Property] refines a property, #[Component] names and
- * describes a component, #[Undocumented] leaves a property out.
+ * describes a component, #[Undocumented] leaves a property out, also in the
+ * classes that extend its class and declare it again.
  *
  * A property is required when it has no default value, its own or its
  * promoted constructor parameter's: a value that the class cannot be
@@ -152,7 +152,7 @@ final readonly class SchemaGenerator
         $schema = Schema::object();
 
         foreach ($class->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->isStatic() || $property->getAttributes(Undocumented::class) !== []) {
+            if ($property->isStatic() || Hidden::property($property)) {
                 continue;
             }
 
